@@ -1,0 +1,14 @@
+{
+  "name": "gestrandet-tools",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Balance-Simulation und Headless-Test für Gestrandet",
+  "scripts": {
+    "gen": "node gen-config.js",
+    "sim": "node balance-sim.js --save",
+    "test": "node test.js"
+  },
+  "dependencies": {
+    "three": "0.128.0"
+  }
+}

@@ -1,0 +1,2106 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gestrandet</title>
+<style>
+:root{--bg:#0b0d16;--panel:rgba(14,16,28,.82);--line:rgba(255,255,255,.14);--txt:#e8ecf4;--dim:#98a2b8;--acc:#ffb347;--good:#7be07b;--bad:#ff6b6b;--info:#7cc8ff}
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#05060c;color:var(--txt);font-family:"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:14px}
+canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
+.hidden{display:none!important}
+#hud{position:fixed;inset:0;pointer-events:none}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px}
+#res{position:absolute;left:12px;top:12px;padding:8px 10px;min-width:150px}
+#res .row{display:flex;align-items:center;gap:7px;line-height:1.55;font-variant-numeric:tabular-nums}
+#res .dot{width:10px;height:10px;border-radius:3px;flex:none;box-shadow:0 0 6px currentColor}
+#res .nm{color:var(--dim);font-size:12px;flex:1;min-width:64px}
+#res .v{font-weight:600;min-width:46px;text-align:right}
+#res .r{color:var(--good);font-size:11px;min-width:48px;text-align:right}
+#res .row.bump .v{color:var(--acc)}
+#packwrap{margin-top:6px;border-top:1px solid var(--line);padding-top:6px}
+#packtxt{font-size:12px;color:var(--dim);display:flex;justify-content:space-between}
+.bar{height:8px;background:rgba(255,255,255,.1);border-radius:5px;overflow:hidden;margin-top:3px}
+.bar>i{display:block;height:100%;width:0;border-radius:5px;background:var(--acc);transition:width .08s}
+#obj{position:absolute;left:50%;top:10px;transform:translateX(-50%);padding:7px 16px;text-align:center;max-width:56vw}
+#obj b{color:var(--acc)}
+#obj small{display:block;color:var(--dim);margin-top:2px}
+#compass{position:absolute;left:50%;top:70px;transform:translateX(-50%);width:360px;height:26px;border-radius:13px;background:rgba(10,12,22,.55);border:1px solid var(--line)}
+#mini{position:absolute;right:12px;top:12px;width:150px;height:150px;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+#clock{position:absolute;right:12px;top:168px;padding:4px 10px;font-size:12px;color:var(--dim);text-align:right}
+#bars{position:absolute;left:12px;bottom:12px;width:230px;display:flex;flex-direction:column;gap:5px}
+#bars .b{padding:4px 8px;font-size:11px;color:var(--dim)}
+#bars .b .bar{margin-top:2px}
+#energy{position:absolute;right:12px;bottom:12px;padding:6px 10px;font-size:12px;color:var(--dim);text-align:right}
+#prompt{position:absolute;left:50%;bottom:20%;transform:translateX(-50%);padding:8px 18px;font-size:16px;border-radius:20px;background:rgba(10,12,22,.8);border:1px solid var(--acc);color:#fff}
+#prompt b{color:var(--acc)}
+#hint{position:absolute;left:50%;top:62%;transform:translateX(-50%);color:#ffd9a0;text-shadow:0 1px 4px #000;font-size:17px;text-align:center}
+#cross{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:rgba(255,255,255,.85);box-shadow:0 0 4px #000}
+#ring{position:absolute;left:50%;top:50%;width:0;height:0;border-radius:50%;border:3px solid #7cf;transform:translate(-50%,-50%);opacity:0;box-shadow:0 0 12px #7cf}
+#tgt{position:absolute;left:50%;top:50%;width:62px;height:62px;margin:-31px 0 0 -31px;border-radius:50%;border:2px dashed rgba(255,255,255,.55);opacity:0}
+#target{position:absolute;left:50%;top:calc(50% + 78px);transform:translateX(-50%);text-align:center;font-size:13px;min-width:140px;opacity:0;transition:opacity .15s}
+#target .bar{height:6px;margin-top:4px}
+#combo{position:absolute;left:50%;top:calc(50% - 96px);transform:translateX(-50%);font-size:26px;font-weight:800;color:#ffe27a;text-shadow:0 2px 6px #000;opacity:0;transition:opacity .2s,transform .12s}
+#toasts{position:absolute;right:12px;top:210px;display:flex;flex-direction:column;gap:6px;align-items:flex-end;max-width:340px}
+.toast{padding:7px 12px;font-size:13px;animation:tin .25s ease-out;border-left:3px solid var(--acc)}
+.toast.good{border-left-color:var(--good)}.toast.bad{border-left-color:var(--bad)}.toast.info{border-left-color:var(--info)}
+@keyframes tin{from{transform:translateX(30px);opacity:0}to{transform:none;opacity:1}}
+#banner{position:absolute;left:50%;top:22%;transform:translateX(-50%);font-size:30px;font-weight:800;letter-spacing:.04em;color:#fff;text-shadow:0 0 18px #f55,0 2px 6px #000;text-align:center;opacity:0;transition:opacity .3s;white-space:nowrap}
+#banner small{display:block;font-size:16px;font-weight:600;letter-spacing:0}
+#floaters{position:absolute;inset:0;overflow:hidden}
+.fl{position:absolute;font-weight:800;font-size:18px;text-shadow:0 2px 5px #000,0 0 8px #000;white-space:nowrap;transform:translate(-50%,-50%)}
+#fx{position:absolute;inset:0;opacity:0;transition:opacity .1s}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .5s;display:flex;align-items:center;justify-content:center;color:#ddd;font-size:22px}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none}
+#count{position:fixed;left:50%;top:30%;transform:translate(-50%,-50%);font-size:140px;font-weight:900;color:#fff;text-shadow:0 0 30px #f84,0 4px 10px #000;opacity:0;pointer-events:none}
+.ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(4,5,12,.72);z-index:20}
+.card{background:linear-gradient(160deg,rgba(26,28,48,.96),rgba(14,15,28,.97));border:1px solid var(--line);border-radius:14px;padding:22px 26px;max-width:min(94vw,760px);max-height:92vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.card h1{margin:0 0 4px;font-size:34px;letter-spacing:.06em;color:var(--acc)}
+.card h2{margin:0 0 10px;font-size:22px;color:var(--acc)}
+.card p{line-height:1.5;margin:8px 0;color:#cfd6e6}
+.card .sub{color:var(--dim);font-size:13px}
+.btn{display:inline-block;padding:9px 18px;border-radius:8px;border:1px solid var(--line);background:#26304a;color:#fff;font-size:14px;cursor:pointer;font-family:inherit;margin:4px 6px 4px 0}
+.btn:hover{background:#34426a}.btn.pri{background:#d9822b;border-color:#ffb347;color:#1a1208;font-weight:700}.btn.pri:hover{background:#f0932f}
+.btn:disabled,.btn.dis{opacity:.4;cursor:not-allowed;filter:grayscale(.6)}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:10px 0;font-size:13px}
+kbd{background:#2b3350;border:1px solid #4a5578;border-bottom-width:2px;border-radius:5px;padding:1px 7px;font-family:inherit;font-size:12px;color:#fff}
+#win{z-index:15;background:rgba(4,5,12,.5)}
+#win .card{width:min(94vw,720px)}
+.grid{display:grid;gap:10px;margin-top:10px}
+.item{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:rgba(255,255,255,.035)}
+.item.done{border-color:rgba(123,224,123,.5);background:rgba(123,224,123,.07)}
+.item.lock{opacity:.55}
+.item .t{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-weight:700}
+.item .t .lv{font-weight:400;color:var(--dim);font-size:12px}
+.item .d{color:var(--dim);font-size:12.5px;margin:3px 0 6px}
+.costs{display:flex;flex-wrap:wrap;gap:5px 10px;font-size:12.5px;margin-bottom:6px;font-variant-numeric:tabular-nums}
+.costs span{padding:1px 7px;border-radius:5px;background:rgba(255,255,255,.06)}
+.costs .ok{color:var(--good)}.costs .no{color:var(--bad)}
+.need{color:#ffb86b;font-size:12.5px}
+.xbtn{float:right;cursor:pointer;font-size:20px;color:var(--dim);padding:0 6px}
+.xbtn:hover{color:#fff}
+.tabs{display:flex;gap:6px;margin:8px 0}
+input[type=range]{width:200px;vertical-align:middle}
+#map{z-index:18}
+#map canvas{border-radius:10px;border:1px solid var(--line);background:#0a0c14;max-width:92vw;max-height:80vh}
+#end .stat{display:flex;justify-content:space-between;gap:30px;padding:4px 0;border-bottom:1px solid var(--line)}
+@media (max-width:900px){#obj{max-width:90vw;top:170px}#compass{display:none}#mini{width:110px;height:110px}#clock{top:126px}#toasts{top:150px}}
+</style>
+</head>
+<body>
+<canvas id="gl" tabindex="0"></canvas>
+<div id="hud" class="hidden">
+  <div id="res" class="panel"><div id="reslist"></div>
+    <div id="packwrap"><div id="packtxt"><span>Rucksack</span><span id="packnum">0/20</span></div><div class="bar"><i id="packbar"></i></div></div></div>
+  <div id="obj" class="panel"></div>
+  <canvas id="compass" width="360" height="26"></canvas>
+  <canvas id="mini" width="150" height="150"></canvas>
+  <div id="clock" class="panel"></div>
+  <div id="bars">
+    <div class="b panel" id="bStam"><span>Ausdauer</span><div class="bar"><i style="background:#7be07b"></i></div></div>
+    <div class="b panel hidden" id="bFuel"><span>Jetpack-Treibstoff</span><div class="bar"><i style="background:#7cc8ff"></i></div></div>
+    <div class="b panel hidden" id="bHaz"><span id="hazTxt">Gefahr</span><div class="bar"><i style="background:#ff6b6b"></i></div></div>
+  </div>
+  <div id="energy" class="panel"></div>
+  <div id="cross"></div><div id="tgt"></div><div id="ring"></div>
+  <div id="target"><span id="tname"></span><div class="bar"><i id="thp" style="background:#ffb347"></i></div></div>
+  <div id="combo"></div>
+  <div id="hint"></div>
+  <div id="prompt" class="hidden"></div>
+  <div id="toasts"></div>
+  <div id="banner"></div>
+  <div id="floaters"></div>
+  <div id="fx"></div>
+</div>
+<div id="count"></div>
+<div id="flash"></div>
+<div id="fade"></div>
+
+<div id="start" class="ov">
+  <div class="card" style="text-align:center;max-width:620px">
+    <h1>GESTRANDET</h1>
+    <div class="sub">Ein Überlebens- und Automatisierungsspiel</div>
+    <p id="startText">Lade Welt …</p>
+    <button id="playBtn" class="btn pri" style="font-size:17px;padding:12px 34px" disabled>Laden …</button>
+    <div class="sub" style="margin-top:6px">Klicke zum Spielen – die Maus wird eingefangen (Esc zum Freigeben).</div>
+  </div>
+</div>
+<div id="pause" class="ov hidden">
+  <div class="card" style="min-width:320px;text-align:center">
+    <h2>Pausiert</h2>
+    <p class="sub">Die Maschinen arbeiten weiter.</p>
+    <button id="resumeBtn" class="btn pri" style="font-size:16px;padding:10px 30px">Fortsetzen</button><br>
+    <div style="margin:10px 0">Lautstärke <input id="vol" type="range" min="0" max="100" value="60"></div>
+    <button id="helpBtn" class="btn">Steuerung</button>
+    <button id="homeBtn" class="btn">Zur Basis</button>
+    <button id="newBtn" class="btn">Neues Spiel</button>
+  </div>
+</div>
+<div id="win" class="ov hidden"><div class="card" id="wincard"></div></div>
+<div id="map" class="ov hidden"><div style="text-align:center"><canvas id="mapc" width="680" height="680"></canvas><div class="sub" style="margin-top:6px;color:#98a2b8">M zum Schließen · Gelb: Meteoriten · Sterne: reiche Vorkommen (Signalturm)</div></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+'use strict';
+/*CONFIG_START*/
+const CONFIG = {
+  "world": {
+    "size": 500,
+    "baseR": 92,
+    "plateauH": 16,
+    "zoneR": 165,
+    "padCount": 8
+  },
+  "time": {
+    "day": 360,
+    "dayFrac": 0.6667,
+    "start": 0.1
+  },
+  "player": {
+    "speed": 5.2,
+    "sprint": 1.55,
+    "stamina": 5,
+    "regen": 1.2,
+    "jump": 6.6,
+    "gravity": 19,
+    "cap": 20,
+    "range": 4,
+    "jetV": 8,
+    "fuel": 4.5,
+    "fuelRegen": 0.9,
+    "hazardTime": 6,
+    "hazardRecover": 3,
+    "loss": 0.5
+  },
+  "mining": {
+    "dps": 1,
+    "ring": 1.2,
+    "window": 0.17,
+    "perfectBoost": 0.38,
+    "perfectMult": 2,
+    "comboAdd": 0.25,
+    "comboMax": 3,
+    "missSlow": 0.55,
+    "missTime": 1.1,
+    "night": 2,
+    "switchTime": 1.6
+  },
+  "res": {
+    "stein": {"name":"Stein","color":"#aab0b8","value":1,"zone":0,"node":{"hp":4,"yield":4,"regrow":40,"count":70}},
+    "erz": {"name":"Eisenerz","color":"#d9763a","value":1.3,"zone":0,"node":{"hp":5,"yield":3,"regrow":45,"count":56}},
+    "faser": {"name":"Faserpflanze","color":"#7fd66a","value":1.2,"zone":0,"night":true,"node":{"hp":3,"yield":4,"regrow":35,"count":60}},
+    "stahl": {"name":"Stahlplatten","color":"#b9d3e6","value":4},
+    "eis": {"name":"Eiskristall","color":"#8fe3ff","value":7,"zone":1,"night":true,"node":{"hp":8,"yield":3,"regrow":60,"count":44}},
+    "glut": {"name":"Glutgestein","color":"#ff6a2a","value":9,"zone":2,"node":{"hp":10,"yield":3,"regrow":65,"count":44}},
+    "spore": {"name":"Sporenkapsel","color":"#b4e84a","value":11,"zone":3,"node":{"hp":12,"yield":3,"regrow":70,"count":44}},
+    "leere": {"name":"Leerenkristall","color":"#c07bff","value":16,"zone":4,"night":true,"node":{"hp":15,"yield":3,"regrow":75,"count":40}},
+    "legierung": {"name":"Legierung","color":"#ffd36b","value":22},
+    "stern": {"name":"Sternmetall","color":"#ffee88","value":45,"node":{"hp":8,"yield":7,"regrow":0,"count":0}}
+  },
+  "zones": [
+    {"id":"krater","name":"Absturzkrater","hazard":null,"req":null,"dist":48,"dx":0,"dz":0},
+    {"id":"frost","name":"Frosttundra","hazard":"kaelte","req":"thermo","dist":150,"dx":0,"dz":-1},
+    {"id":"glut","name":"Glutschlucht","hazard":"hitze","req":"kuehl","dist":150,"dx":1,"dz":0},
+    {"id":"sumpf","name":"Sporensumpf","hazard":"gift","req":"filter","dist":150,"dx":0,"dz":1},
+    {"id":"schatten","name":"Schattenhöhlen","hazard":"dunkel","req":"lampe","dist":165,"dx":-1,"dz":0}
+  ],
+  "hazards": {
+    "kaelte": "Kälte",
+    "hitze": "Hitze",
+    "gift": "Giftgas",
+    "dunkel": "Dunkelheit"
+  },
+  "upg": {
+    "cap": {"station":"werk","name":"Rucksack","desc":"Mehr Platz im Rucksack.","unit":"Plätze","values":[20,30,42,58,78,104,136,175,220],"costs":[{"stein":40,"faser":22},{"stein":65,"faser":36},{"stein":100,"faser":58,"stahl":8},{"stein":170,"faser":94,"stahl":14},{"stein":280,"faser":150,"stahl":23,"eis":14},{"stein":450,"faser":250,"stahl":39,"eis":22},{"stein":720,"faser":400,"stahl":67,"eis":36,"glut":20},{"stein":1200,"faser":640,"stahl":110,"eis":57,"glut":32}]},
+    "dps": {"station":"werk","name":"Abbautempo","desc":"Schneller abbauen.","unit":"×","values":[1,1.3,1.7,2.2,2.9,3.8,5,6.6,8.6],"costs":[{"erz":45,"stein":35},{"erz":73,"stein":57},{"erz":120,"stein":92,"stahl":10},{"erz":190,"stein":150,"stahl":17},{"erz":310,"stein":240,"stahl":29,"eis":14},{"erz":500,"stein":390,"stahl":49,"eis":22},{"erz":810,"stein":630,"stahl":84,"eis":36,"spore":20},{"erz":1300,"stein":1000,"stahl":140,"eis":57,"spore":32}]},
+    "stamina": {"station":"werk","name":"Sprint-Ausdauer","desc":"Länger sprinten.","unit":"s","values":[5,6.5,8,10,12.5,15],"costs":[{"faser":40,"stein":30},{"faser":70,"stein":53,"stahl":10},{"faser":120,"stein":92,"stahl":18},{"faser":210,"stein":160,"stahl":32,"eis":15},{"faser":380,"stein":280,"stahl":58,"eis":24}]},
+    "speed": {"station":"werk","name":"Lauftempo","desc":"Schneller laufen.","unit":"m/s","values":[5.2,5.8,6.4,7.1,7.8,8.6],"costs":[{"erz":50,"faser":35},{"erz":90,"faser":63,"stahl":12},{"erz":160,"faser":110,"stahl":22},{"erz":290,"faser":200,"stahl":39,"glut":18},{"erz":520,"faser":370,"stahl":70,"glut":29}]},
+    "jetpack": {"station":"werk","name":"Jetpack","desc":"Space gedrückt halten in der Luft: fliegen. Nötig für die Schattenhöhlen.","unit":"","values":[0,1],"costs":[{"stahl":500,"legierung":120,"spore":150,"stern":8}]},
+    "tank": {"station":"werk","name":"Jetpack-Tank","desc":"Mehr Treibstoff für den Jetpack.","unit":"s","values":[4.5,6,8,10.5],"req":{"jetpack":1},"costs":[{"stahl":150,"legierung":40,"spore":60},{"stahl":270,"legierung":72,"spore":96},{"stahl":490,"legierung":130,"spore":150}]},
+    "drone": {"station":"werk","name":"Begleitdrohne","desc":"Folgt dir und baut Rohstoffe in der Nähe langsam ab.","unit":"","values":[0,1],"costs":[{"stahl":70,"eis":40,"faser":140,"erz":120}]},
+    "shock": {"station":"werk","name":"Schockpuls","desc":"F: Druckwelle, die Krümler vertreibt.","unit":"","values":[0,1],"costs":[{"stahl":40,"erz":150,"eis":30}]},
+    "magnet": {"station":"werk","name":"Magnet","desc":"Meteoriten-Beute wird automatisch eingesammelt.","unit":"m","values":[0,7,15,28],"costs":[{"stahl":120,"eis":60,"glut":40},{"stahl":240,"eis":110,"glut":72,"stern":5},{"stahl":480,"eis":190,"glut":130,"stern":8}]},
+    "thermo": {"station":"labor","name":"Thermoanzug","desc":"Schützt vor der Kälte der Frosttundra.","unit":"","values":[0,1],"costs":[{"stein":80,"faser":120,"stahl":30}]},
+    "kuehl": {"station":"labor","name":"Kühlsystem","desc":"Schützt vor der Hitze der Glutschlucht.","unit":"","values":[0,1],"costs":[{"stahl":250,"eis":110,"faser":400}]},
+    "filter": {"station":"labor","name":"Atemfilter","desc":"Schützt vor dem Giftgas des Sporensumpfs.","unit":"","values":[0,1],"costs":[{"stahl":550,"glut":220,"eis":220,"legierung":70}]},
+    "lampe": {"station":"labor","name":"Scheinwerfer","desc":"Leuchtet in den Schattenhöhlen. Schützt vor der Dunkelheit.","unit":"","values":[0,1],"costs":[{"stahl":600,"legierung":180,"eis":250,"spore":150}]},
+    "resist": {"station":"labor","name":"Anzug-Panzerung","desc":"Gefahrenzonen verkraften: mehr Zeit bis zur Ohnmacht.","unit":"s","values":[6,8.5,11,14],"costs":[{"stahl":200,"eis":100,"legierung":30},{"stahl":380,"eis":180,"legierung":57},{"stahl":720,"eis":320,"legierung":110}]}
+  },
+  "mach": {
+    "bohrer": {"name":"Bohrer","desc":"Fördert Stein und Eisenerz.","max":14,"maxCount":2,"rg":1.45,"en":1,"rate":{"stein":0.5,"erz":0.7},"costs":[{"stein":25,"faser":8},{"stein":38,"faser":12},{"stein":56,"faser":18},{"stein":84,"faser":27,"stahl":10},{"stein":130,"faser":41,"stahl":16},{"stein":190,"faser":61,"stahl":26},{"stein":280,"faser":91,"stahl":41},{"stein":430,"faser":140,"stahl":66,"eis":30},{"stein":640,"faser":210,"stahl":100,"eis":47},{"stein":960,"faser":310,"stahl":170,"eis":72},{"stein":1400,"faser":460,"stahl":270,"eis":110},{"stein":2200,"faser":690,"stahl":430,"eis":170},{"stein":3200,"faser":1000,"stahl":690,"eis":270},{"stein":4900,"faser":1600,"stahl":1100,"eis":420}]},
+    "farm": {"name":"Pflanzenfarm","desc":"Erntet Faserpflanzen.","max":14,"maxCount":1,"rg":1.45,"en":0.8,"rate":{"faser":0.6},"costs":[{"stein":40,"faser":25},{"stein":62,"faser":39},{"stein":96,"faser":60},{"stein":150,"faser":93,"stahl":10},{"stein":230,"faser":140,"stahl":16},{"stein":360,"faser":220,"stahl":26},{"stein":550,"faser":350,"stahl":41},{"stein":860,"faser":540,"stahl":66,"eis":30},{"stein":1300,"faser":830,"stahl":100,"eis":47},{"stein":2100,"faser":1300,"stahl":170,"eis":72},{"stein":3200,"faser":2000,"stahl":270,"eis":110},{"stein":5000,"faser":3100,"stahl":430,"eis":170},{"stein":7700,"faser":4800,"stahl":690,"eis":270},{"stein":12000,"faser":7500,"stahl":1100,"eis":420}]},
+    "raff": {"name":"Raffinerie","desc":"Schmilzt Eisenerz zu Stahlplatten. Ab Stufe 3: Glutgestein + Stahl zu Legierung.","max":14,"maxCount":1,"rg":1.45,"en":1.5,"rate":{"stahl":0.35},"inQty":2,"alloyLevel":3,"alloyRate":0.1,"costs":[{"stein":70,"erz":40,"faser":20},{"stein":110,"erz":64,"faser":32},{"stein":180,"erz":100,"faser":51,"stahl":20},{"stein":290,"erz":160,"faser":82,"stahl":32},{"stein":460,"erz":260,"faser":130,"stahl":51},{"stein":730,"erz":420,"faser":210,"stahl":82,"glut":30},{"stein":1200,"erz":670,"faser":340,"stahl":130,"glut":47},{"stein":1900,"erz":1100,"faser":540,"stahl":210,"glut":72},{"stein":3000,"erz":1700,"faser":860,"stahl":340,"glut":110},{"stein":4800,"erz":2700,"faser":1400,"stahl":540,"glut":170},{"stein":7700,"erz":4400,"faser":2200,"stahl":860,"glut":270},{"stein":12000,"erz":7000,"faser":3500,"stahl":1400,"glut":420},{"stein":20000,"erz":11000,"faser":5600,"stahl":2200,"glut":640},{"stein":32000,"erz":18000,"faser":9000,"stahl":3500,"glut":1000}]},
+    "hangar": {"name":"Sammeldrohnen-Hangar","desc":"Drohnen holen die Rohstoffe freigeschalteter Zonen.","max":14,"maxCount":1,"rg":1.45,"en":1.2,"rate":{"eis":0.6,"glut":0.5,"spore":0.4,"leere":0.3},"unlock":{"eis":1,"glut":3,"spore":5,"leere":7},"costs":[{"stahl":70,"eis":45,"faser":80},{"stahl":110,"eis":72,"faser":120},{"stahl":180,"eis":120,"faser":190},{"stahl":290,"eis":180,"faser":300,"legierung":10},{"stahl":460,"eis":290,"faser":460,"legierung":16},{"stahl":730,"eis":470,"faser":720,"legierung":26},{"stahl":1200,"eis":750,"faser":1100,"legierung":41},{"stahl":1900,"eis":1200,"faser":1700,"legierung":66},{"stahl":3000,"eis":1900,"faser":2700,"legierung":100},{"stahl":4800,"eis":3100,"faser":4100,"legierung":170},{"stahl":7700,"eis":4900,"faser":6400,"legierung":270},{"stahl":12000,"eis":7900,"faser":9900,"legierung":430},{"stahl":20000,"eis":13000,"faser":15000,"legierung":690},{"stahl":32000,"eis":20000,"faser":24000,"legierung":1100}]},
+    "solar": {"name":"Solarfeld","desc":"Liefert Energie für alle Maschinen.","max":14,"maxCount":2,"supply":3.5,"power":true,"costs":[{"stein":50,"faser":30},{"stein":75,"faser":45},{"stein":110,"faser":68,"stahl":12},{"stein":170,"faser":100,"stahl":19},{"stein":250,"faser":150,"stahl":29},{"stein":380,"faser":230,"stahl":45},{"stein":570,"faser":340,"stahl":69,"eis":25},{"stein":850,"faser":510,"stahl":110,"eis":38},{"stein":1300,"faser":770,"stahl":170,"eis":56},{"stein":1900,"faser":1200,"stahl":260,"eis":84},{"stein":2900,"faser":1700,"stahl":400,"eis":130},{"stein":4300,"faser":2600,"stahl":620,"eis":190},{"stein":6500,"faser":3900,"stahl":960,"eis":280},{"stein":9700,"faser":5800,"stahl":1500,"eis":430}]},
+    "reaktor": {"name":"Fusionsreaktor","desc":"Starke Energiequelle.","max":10,"maxCount":1,"supply":14,"power":true,"costs":[{"stahl":250,"legierung":50,"glut":120},{"stahl":400,"legierung":80,"glut":180},{"stahl":640,"legierung":130,"glut":270},{"stahl":1000,"legierung":200,"glut":410,"spore":50},{"stahl":1600,"legierung":330,"glut":610,"spore":75},{"stahl":2600,"legierung":520,"glut":910,"spore":110},{"stahl":4200,"legierung":840,"glut":1400,"spore":170},{"stahl":6700,"legierung":1300,"glut":2100,"spore":250},{"stahl":11000,"legierung":2100,"glut":3100,"spore":380},{"stahl":17000,"legierung":3400,"glut":4600,"spore":570}]}
+  },
+  "energy": {
+    "base": 2.5
+  },
+  "tower": {
+    "cost": {"stein":120,"faser":120,"stahl":50},
+    "richChance": 0.12,
+    "richMult": 1.5
+  },
+  "drone": {
+    "rate": 0.35,
+    "range": 14
+  },
+  "rocket": [
+    {"id":"rumpf","name":"Rumpfplatten","desc":"Der Rumpf ist zerbeult. Neue Platten halten die Rakete zusammen.","cost":{"stein":150,"faser":80,"stahl":40}},
+    {"id":"navi","name":"Navigationscomputer","desc":"Ohne Navigation findest du den Heimweg nie.","cost":{"eis":150,"stahl":200,"faser":300,"erz":150}},
+    {"id":"triebwerk","name":"Triebwerk","desc":"Der Antrieb braucht glühend heiße Brennkammern.","cost":{"glut":250,"legierung":70,"stahl":450,"stern":5}},
+    {"id":"leben","name":"Lebenserhaltung","desc":"Atemluft für den langen Flug.","cost":{"spore":300,"eis":300,"legierung":160,"stahl":800,"stern":10}},
+    {"id":"kern","name":"Leerenkern-Antrieb","desc":"Der Sprung durch die Leere. Das Herzstück.","cost":{"leere":600,"stern":28,"legierung":400,"spore":300,"glut":350}}
+  ],
+  "launch": {
+    "cost": {"stahl":1300,"legierung":450,"glut":500,"eis":500}
+  },
+  "meteor": {
+    "min": 240,
+    "max": 360,
+    "first": 300,
+    "countMin": 1,
+    "countMax": 3,
+    "life": 75,
+    "warn": 14
+  },
+  "kru": {
+    "maxNight": 5,
+    "steal": 0.04,
+    "speed": 3.6,
+    "spawnEvery": 14
+  },
+  "sim": {
+    "stationTime": 6,
+    "itemTime": 3,
+    "perfect": 0.3,
+    "catch": 0.6,
+    "nodeRows": 1,
+    "payback": 600,
+    "horizon": 1,
+    "theftChance": 0.7,
+    "meteorDetour": 45,
+    "sprintFrac": 0.5,
+    "maxMin": 400
+  }
+};
+/*CONFIG_END*/
+/*CORE_START*/
+// Gemeinsame Spiellogik (wird vom Spiel UND von tools/balance-sim.js genutzt)
+const RES = Object.keys(CONFIG.res);
+const isPower = t => !!CONFIG.mach[t].power;
+function machMul(t, L) { return Math.pow(CONFIG.mach[t].rg || 1, L - 1); }
+function energySupply(ms) { let s = CONFIG.energy.base; for (const m of ms) if (m && isPower(m.type)) s += CONFIG.mach[m.type].supply * m.level; return s; }
+function energyDemand(ms) { let d = 0; for (const m of ms) if (m && !isPower(m.type)) d += CONFIG.mach[m.type].en * m.level; return d; }
+function energyEff(ms) { const d = energyDemand(ms); return d <= 0 ? 1 : Math.min(1, energySupply(ms) / d); }
+// Ein Produktionsschritt aller Maschinen. zoneOk(resId): ist die Zone der Ressource freigeschaltet. acc sammelt die Produktion.
+function produceTick(ms, zoneOk, store, dt, acc) {
+  const eff = energyEff(ms);
+  const add = (r, n) => { store[r] = (store[r] || 0) + n; if (acc) acc[r] = (acc[r] || 0) + n; };
+  for (const m of ms) {
+    if (!m || isPower(m.type)) continue;
+    const C = CONFIG.mach[m.type], k = machMul(m.type, m.level) * eff * dt;
+    if (m.type === 'bohrer' || m.type === 'farm') { for (const r in C.rate) add(r, C.rate[r] * k); }
+    else if (m.type === 'raff') {
+      // Modus: m.alloy (nur ab Stufe alloyLevel) -> Legierung (1 Glutgestein + 1 Stahlplatte), sonst Stahlplatten (2 Eisenerz)
+      if (m.alloy && m.level >= C.alloyLevel) {
+        const a = Math.min(C.alloyRate * k, store.glut || 0, store.stahl || 0);
+        if (a > 0) { store.glut -= a; store.stahl -= a; add('legierung', a); }
+      }
+      const n = Math.min(C.rate.stahl * k, (store.erz || 0) / C.inQty);
+      if (n > 0) { store.erz -= n * C.inQty; add('stahl', n); }
+    } else if (m.type === 'hangar') {
+      for (const r in C.rate) if (m.level >= C.unlock[r] && zoneOk(r)) add(r, C.rate[r] * k);
+    }
+  }
+  return eff;
+}
+function canPay(store, cost) { for (const r in cost) if ((store[r] || 0) < cost[r]) return false; return true; }
+function pay(store, cost) { for (const r in cost) store[r] -= cost[r]; }
+/*CORE_END*/
+
+// ============================================================================
+// 1) Hilfsfunktionen
+// ============================================================================
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const DEBUG = /[?&]debug/.test(location.search);
+function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function fmt(n) {
+  n = Math.floor(n + 1e-6);
+  if (n < 1000) return String(n);
+  const f = (v, s) => (v < 100 ? (Math.floor(v * 10) / 10).toFixed(1) : String(Math.floor(v))) + s;
+  if (n < 1e6) return f(n / 1e3, 'K');
+  if (n < 1e9) return f(n / 1e6, 'M');
+  return f(n / 1e9, 'B');
+}
+function fmtRate(r) { if (r < 0.05) return ''; if (r < 10) return r.toFixed(1); return fmt(r); }
+function fmtTime(s) { s = Math.floor(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ' Std. ' : '') + m + ' Min. ' + x + ' Sek.'; }
+const SAVE_KEY = 'gestrandet_save_v1';
+function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
+function lsDel(k) { try { localStorage.removeItem(k); } catch (e) { /* ignorieren */ } }
+const RNG = mulberry32(20240607);   // Welt-Seed (deterministisch)
+const hex = c => new THREE.Color(c);
+
+// Wert-Rauschen (deterministisch)
+function hash2(ix, iz, seed) {
+  let h = Math.imul(ix, 374761393) + Math.imul(iz, 668265263) + Math.imul(seed, 1442695041);
+  h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16;
+  return (h >>> 0) / 4294967295;
+}
+function vnoise(x, z, seed) {
+  const ix = Math.floor(x), iz = Math.floor(z), fx = x - ix, fz = z - iz;
+  const u = fx * fx * (3 - 2 * fx), v = fz * fz * (3 - 2 * fz);
+  const a = hash2(ix, iz, seed), b = hash2(ix + 1, iz, seed), c = hash2(ix, iz + 1, seed), d = hash2(ix + 1, iz + 1, seed);
+  return lerp(lerp(a, b, u), lerp(c, d, u), v);
+}
+function fbm(x, z, oct, seed) { let s = 0, a = 0.5, f = 1, n = 0; for (let i = 0; i < oct; i++) { s += a * vnoise(x * f, z * f, seed + i * 17); n += a; a *= 0.5; f *= 2.03; } return s / n; }
+
+// ============================================================================
+// 2) Audio (WebAudio, alles synthetisiert)
+// ============================================================================
+const SFX = (() => {
+  let ac = null, master = null, noiseBuf = null, vol = 0.6;
+  let jetG = null, ambG = null, roarG = null, roarF = null, ambO = [];
+  function ok() { return !!ac && ac.state !== 'closed'; }
+  function init() {
+    try {
+      if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+      const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+      ac = new C(); master = ac.createGain(); master.gain.value = vol; master.connect(ac.destination);
+      noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
+      const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      // Dauer-Geräusche: Jetpack, Nacht-Drohnen, Raketenbrüllen
+      const mk = (type, freq, q) => { const s = ac.createBufferSource(); s.buffer = noiseBuf; s.loop = true; const f = ac.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q || 1; const g = ac.createGain(); g.gain.value = 0; s.connect(f); f.connect(g); g.connect(master); s.start(); return { g, f }; };
+      const j = mk('bandpass', 1100, 0.7); jetG = j.g;
+      const r = mk('lowpass', 200, 0.8); roarG = r.g; roarF = r.f;
+      ambG = ac.createGain(); ambG.gain.value = 0; ambG.connect(master);
+      [55, 82.6, 110.4].forEach((fr, i) => { const o = ac.createOscillator(); o.type = i === 2 ? 'triangle' : 'sine'; o.frequency.value = fr; const lfo = ac.createOscillator(); lfo.frequency.value = 0.07 + i * 0.05; const lg = ac.createGain(); lg.gain.value = fr * 0.01; lfo.connect(lg); lg.connect(o.frequency); const g = ac.createGain(); g.gain.value = 0.5 / (i + 1); o.connect(g); g.connect(ambG); o.start(); lfo.start(); ambO.push(o); });
+    } catch (e) { ac = null; }
+  }
+  function setVol(v) { vol = v; if (master) master.gain.value = v; }
+  function tone(f, d, type, v, f2, delay) {
+    if (!ok()) return; try {
+      const t = ac.currentTime + (delay || 0), o = ac.createOscillator(), g = ac.createGain();
+      o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t + d);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, v), t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      o.connect(g); g.connect(master); o.start(t); o.stop(t + d + 0.05);
+    } catch (e) { /* ignorieren */ }
+  }
+  function noise(d, f, v, type, f2, delay) {
+    if (!ok()) return; try {
+      const t = ac.currentTime + (delay || 0), s = ac.createBufferSource(); s.buffer = noiseBuf; s.playbackRate.value = 0.8 + Math.random() * 0.4;
+      const fl = ac.createBiquadFilter(); fl.type = type || 'lowpass'; fl.frequency.setValueAtTime(f, t); if (f2) fl.frequency.exponentialRampToValueAtTime(Math.max(30, f2), t + d);
+      const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, v), t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      s.connect(fl); fl.connect(g); g.connect(master); s.start(t, Math.random()); s.stop(t + d + 0.05);
+    } catch (e) { /* ignorieren */ }
+  }
+  const api = {
+    init, setVol, tone, noise, get vol() { return vol; }, get ready() { return ok(); },
+    mine(res) {
+      const r = Math.random();
+      switch (res) {
+        case 'stein': noise(0.09, 1800, 0.22, 'bandpass'); tone(150 + r * 30, 0.08, 'square', 0.05, 90); break;
+        case 'erz': tone(820 + r * 160, 0.14, 'triangle', 0.11, 600); noise(0.05, 3500, 0.1, 'highpass'); break;
+        case 'faser': noise(0.14, 3200, 0.12, 'highpass'); tone(480, 0.1, 'sine', 0.04, 760); break;
+        case 'eis': tone(1400 + r * 300, 0.2, 'sine', 0.1, 1100); tone(2200, 0.12, 'sine', 0.04); break;
+        case 'glut': noise(0.12, 900, 0.2, 'lowpass', 300); tone(110, 0.09, 'sawtooth', 0.05, 60); break;
+        case 'spore': tone(260 + r * 80, 0.14, 'sine', 0.12, 620); noise(0.06, 900, 0.06, 'bandpass'); break;
+        case 'leere': tone(200, 0.32, 'sine', 0.1, 100); tone(205, 0.32, 'sine', 0.08, 104); break;
+        default: tone(1200, 0.15, 'triangle', 0.12, 1800); noise(0.06, 3000, 0.08, 'highpass');
+      }
+    },
+    perfect(combo) { const b = 520 * Math.pow(1.122, Math.min(6, combo)); tone(b, 0.22, 'sine', 0.16); tone(b * 1.5, 0.28, 'sine', 0.13, null, 0.06); tone(b * 2, 0.34, 'triangle', 0.1, null, 0.12); },
+    miss() { tone(140, 0.18, 'sawtooth', 0.09, 70); },
+    done(res) { tone(660, 0.1, 'triangle', 0.1, 880); noise(0.08, 2000, 0.06, 'highpass'); },
+    deposit(i) { tone(900 + (i % 6) * 110, 0.09, 'sine', 0.1, 1300); },
+    whoosh() { noise(0.35, 400, 0.15, 'bandpass', 2400); },
+    buy() { [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.28, 'triangle', 0.14, null, i * 0.08)); tone(1568, 0.5, 'sine', 0.08, null, 0.34); },
+    deny() { tone(160, 0.2, 'square', 0.07, 110); },
+    click() { tone(700, 0.05, 'triangle', 0.06, 900); },
+    step(zone) { const f = [900, 2600, 600, 450, 700][zone] || 900; noise(0.06, f, 0.07, zone === 1 ? 'highpass' : 'lowpass'); },
+    jump() { tone(200, 0.15, 'sine', 0.07, 400); },
+    land() { noise(0.1, 400, 0.12, 'lowpass'); },
+    jet(on) { if (jetG) jetG.gain.setTargetAtTime(on ? 0.17 : 0, ac.currentTime, 0.06); },
+    squeak() { const f = 900 + Math.random() * 700; tone(f, 0.08, 'sine', 0.08, f * 1.6); tone(f * 1.3, 0.1, 'sine', 0.06, f * 0.8, 0.08); },
+    zap() { noise(0.35, 4000, 0.18, 'bandpass', 300); tone(900, 0.3, 'sawtooth', 0.1, 120); },
+    alarm() { tone(660, 0.16, 'square', 0.07); tone(500, 0.2, 'square', 0.07, null, 0.18); },
+    meteorWhoosh() { noise(1.6, 300, 0.2, 'bandpass', 2600); },
+    boom(near) { const v = 0.1 + 0.3 * near; noise(1.2, 400, v, 'lowpass', 40); tone(70, 0.9, 'sine', v, 30); },
+    thud() { tone(90, 0.4, 'sine', 0.3, 40); noise(0.3, 300, 0.2, 'lowpass'); },
+    hazard() { tone(440, 0.1, 'square', 0.05); },
+    pop() { tone(500, 0.08, 'sine', 0.08, 900); },
+    fanfare() { [392, 523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, 0.6, 'triangle', 0.14, null, i * 0.13)); },
+    amb(night) { if (ambG) ambG.gain.setTargetAtTime(0.025 + 0.06 * night, ac.currentTime, 0.5); },
+    roar(level) { if (!roarG) return; roarG.gain.setTargetAtTime(level * 0.5, ac.currentTime, 0.1); roarF.frequency.setTargetAtTime(150 + level * 1500, ac.currentTime, 0.15); }
+  };
+  return api;
+})();
+
+// ============================================================================
+// 3) Spielzustand, Speichern / Laden
+// ============================================================================
+function newState() {
+  const G = { v: 1, store: {}, pack: {}, lvl: {}, machines: Array(CONFIG.world.padCount).fill(null), parts: 0, launchPaid: false, launched: false, tower: false,
+    playTime: 0, dayT: CONFIG.time.start, stats: { mined: 0, perfect: 0, meteors: 0, deposits: 0, maxCombo: 0 }, disc: {}, meteorIn: CONFIG.meteor.first, savedAt: Date.now(), introSeen: false, vol: 0.6 };
+  for (const r of RES) { G.store[r] = 0; G.pack[r] = 0; }
+  for (const id in CONFIG.upg) G.lvl[id] = 0;
+  return G;
+}
+let G = newState();
+let noSave = false;
+function loadGame() {
+  const raw = lsGet(SAVE_KEY); if (!raw) return false;
+  try {
+    const s = JSON.parse(raw); if (!s || s.v !== 1) return false;
+    const base = newState();
+    for (const r of RES) { base.store[r] = +s.store[r] || 0; base.pack[r] = +(s.pack && s.pack[r]) || 0; }
+    for (const id in CONFIG.upg) base.lvl[id] = Math.min(+(s.lvl && s.lvl[id]) || 0, CONFIG.upg[id].values.length - 1);
+    base.machines = base.machines.map((m, i) => { const x = s.machines && s.machines[i]; return x && CONFIG.mach[x.type] ? { type: x.type, level: clamp(x.level | 0, 1, CONFIG.mach[x.type].max), alloy: !!x.alloy } : null; });
+    base.parts = clamp(s.parts | 0, 0, CONFIG.rocket.length); base.launchPaid = !!s.launchPaid; base.launched = !!s.launched; base.tower = !!s.tower;
+    base.playTime = +s.playTime || 0; base.dayT = isFinite(s.dayT) ? s.dayT : base.dayT;
+    Object.assign(base.stats, s.stats || {}); base.disc = s.disc || {}; base.meteorIn = +s.meteorIn || base.meteorIn; base.savedAt = +s.savedAt || Date.now();
+    base.introSeen = !!s.introSeen; base.vol = isFinite(s.vol) ? s.vol : 0.6;
+    G = base; return true;
+  } catch (e) { return false; }
+}
+function saveGame() {
+  if (noSave) return;
+  G.savedAt = Date.now();
+  try { lsSet(SAVE_KEY, JSON.stringify(G)); } catch (e) { /* ignorieren */ }
+}
+const zoneUnlocked = i => { const z = CONFIG.zones[i]; return !z.req || G.lvl[z.req] > 0; };
+const resZoneOk = r => { const z = CONFIG.res[r].zone; return z !== undefined && zoneUnlocked(z); };
+const packCount = () => { let n = 0; for (const r of RES) n += G.pack[r]; return n; };
+const packCap = () => CONFIG.upg.cap.values[G.lvl.cap];
+const upgVal = id => CONFIG.upg[id].values[G.lvl[id]];
+function discover(r) { if (!G.disc[r]) { G.disc[r] = true; return true; } return false; }
+
+// ============================================================================
+// 4) Three.js-Grundaufbau
+// ============================================================================
+const SIZE = CONFIG.world.size, BR = CONFIG.world.baseR, PH = CONFIG.world.plateauH, HALF = SIZE / 2 - 8;
+const canvas = $('gl');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+renderer.setSize(window.innerWidth, window.innerHeight, false);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0xc9855a, 0.006);
+const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.3, 700);
+scene.add(camera);
+const hemi = new THREE.HemisphereLight(0xffffff, 0x666666, 0.6); scene.add(hemi);
+const sunL = new THREE.DirectionalLight(0xffffff, 1); sunL.castShadow = true;
+sunL.shadow.mapSize.set(1024, 1024); sunL.shadow.bias = -0.0008; sunL.shadow.normalBias = 0.05;
+{ const c = sunL.shadow.camera; c.left = -38; c.right = 38; c.top = 38; c.bottom = -38; c.near = 1; c.far = 220; }
+scene.add(sunL); scene.add(sunL.target);
+const lamp = new THREE.SpotLight(0xe8f2ff, 0, 90, 0.75, 0.6, 1.0); scene.add(lamp); scene.add(lamp.target);
+
+// Himmelskuppel
+const skyMat = new THREE.ShaderMaterial({
+  uniforms: { top: { value: new THREE.Color(0x4a3a88) }, bot: { value: new THREE.Color(0xf2a46a) } },
+  vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+  fragmentShader: 'uniform vec3 top; uniform vec3 bot; varying vec3 vP; void main(){ float h = pow(clamp(vP.y,0.0,1.0),0.5); gl_FragColor = vec4(mix(bot,top,h),1.0); }',
+  side: THREE.BackSide, depthWrite: false, fog: false });
+const skyMesh = new THREE.Mesh(new THREE.SphereGeometry(500, 24, 12), skyMat); skyMesh.frustumCulled = false; skyMesh.renderOrder = -10; scene.add(skyMesh);
+const starGeo = new THREE.BufferGeometry(); { const a = new Float32Array(500 * 3); for (let i = 0; i < 500; i++) { const u = RNG() * 6.283, v = RNG() * 0.95 + 0.05, r = Math.sqrt(1 - v * v) * 470; a[i * 3] = Math.cos(u) * r; a[i * 3 + 1] = v * 470; a[i * 3 + 2] = Math.sin(u) * r; } starGeo.setAttribute('position', new THREE.BufferAttribute(a, 3)); }
+const starMat = new THREE.PointsMaterial({ color: 0xffffff, size: 2.2, sizeAttenuation: false, transparent: true, opacity: 0, fog: false, depthWrite: false });
+const stars = new THREE.Points(starGeo, starMat); stars.frustumCulled = false; stars.renderOrder = -9; scene.add(stars);
+const sunDisc = new THREE.Mesh(new THREE.CircleGeometry(24, 20), new THREE.MeshBasicMaterial({ color: 0xfff0c0, fog: false, depthWrite: false, transparent: true }));
+const moonDisc = new THREE.Mesh(new THREE.CircleGeometry(14, 20), new THREE.MeshBasicMaterial({ color: 0xdfe8ff, fog: false, depthWrite: false, transparent: true }));
+for (const m of [sunDisc, moonDisc]) { m.renderOrder = -8; m.frustumCulled = false; scene.add(m); }
+
+// ============================================================================
+// 5) Welt: Höhenfeld, Zonen
+// ============================================================================
+function sectorW(x, z) { // [Nord/Frost, Ost/Glut, Süd/Sumpf, West/Schatten]
+  const s = Math.abs(x) + Math.abs(z) + 1e-6, a = z / s, b = x / s;
+  const n = sstep(0.38, 0.62, -a), so = sstep(0.38, 0.62, a), e = sstep(0.38, 0.62, b), w = sstep(0.38, 0.62, -b), t = n + so + e + w + 1e-6;
+  return [n / t, e / t, so / t, w / t];
+}
+function zoneW(x, z) { // weiche Zonengewichte [Krater, Frost, Glut, Sumpf, Schatten]
+  const d = Math.sqrt(x * x + z * z), out = sstep(BR - 10, BR + 10, d), s = sectorW(x, z);
+  return [1 - out, s[0] * out, s[1] * out, s[2] * out, s[3] * out];
+}
+function zoneOf(x, z) {
+  if (x * x + z * z < BR * BR) return 0;
+  if (Math.abs(z) > Math.abs(x)) return z < 0 ? 1 : 3;
+  return x > 0 ? 2 : 4;
+}
+function heightAt(x, z) {
+  const d = Math.sqrt(x * x + z * z), s = Math.abs(x) + Math.abs(z) + 1e-6, b = x / s;
+  const out = sstep(BR - 6, BR + 8, d), sw = sectorW(x, z);
+  let h = (fbm(x * 0.011, z * 0.011, 4, 1) - 0.5) * 9 * sstep(38, 70, d);
+  h += sw[0] * out * ((fbm(x * 0.018, z * 0.018, 3, 2) - 0.5) * 9 + 2);
+  const vv = Math.abs(2 * fbm(x * 0.014 + 50, z * 0.014, 4, 3) - 1);   // 0 = Schluchtmitte (Lavafluss)
+  h += sw[1] * out * (-6.0 + 12.5 * sstep(0.0, 0.3, vv));
+  h = lerp(h, -1.2 + (fbm(x * 0.05, z * 0.05, 3, 4) - 0.5) * 4.4, sw[2] * out * 0.9);
+  const bj = b + (fbm(x * 0.035, z * 0.035, 2, 9) - 0.5) * 0.05;
+  const pw = sstep(BR + 1, BR + 7, d) * sstep(0.49, 0.53, -bj);
+  h = lerp(h, PH + (fbm(x * 0.03, z * 0.03, 3, 5) - 0.5) * 3, pw);
+  return h;
+}
+const LAVA_Y = -5.0, WATER_Y = -1.5;
+function ceilY(x, z) { return PH + 13 + (fbm(x * 0.05, z * 0.05, 3, 11) - 0.5) * 6; }
+function underCeiling(x, z) { return x < -(BR + 12) && Math.abs(z) < -x - 8 && heightAt(x, z) > PH - 3; }
+
+// Terrain-Mesh
+const PAL = {
+  krater: [hex('#a8663f'), hex('#6e5280'), hex('#8a5236')],
+  frost: [hex('#dfe9f4'), hex('#a4bfdc'), hex('#c0d6ec')],
+  glut: [hex('#2a2324'), hex('#46302a'), hex('#d8501a')],
+  sumpf: [hex('#38562a'), hex('#25401e'), hex('#1a3a26')],
+  schatten: [hex('#41375f'), hex('#5a4688'), hex('#2f2648')]
+};
+const _c = new THREE.Color(), _c2 = new THREE.Color();
+function terrainColor(x, z, h, out) {
+  const zw = zoneW(x, z), n = fbm(x * 0.07, z * 0.07, 3, 21), n2 = fbm(x * 0.3, z * 0.3, 2, 22);
+  out.setRGB(0, 0, 0);
+  const add = (c, w) => { if (w > 0.001) { out.r += c.r * w; out.g += c.g * w; out.b += c.b * w; } };
+  let c;
+  c = _c.copy(PAL.krater[0]).lerp(PAL.krater[1], sstep(0.45, 0.7, n)).lerp(PAL.krater[2], n2 * 0.35); add(c, zw[0]);
+  c = _c.copy(PAL.frost[0]).lerp(PAL.frost[1], sstep(0.4, 0.7, n)).lerp(PAL.frost[2], n2 * 0.4); add(c, zw[1]);
+  const vv = Math.abs(2 * fbm(x * 0.014 + 50, z * 0.014, 4, 3) - 1);
+  c = _c.copy(PAL.glut[0]).lerp(PAL.glut[1], n); if (vv < 0.07 || h < LAVA_Y + 1.2) c.lerp(PAL.glut[2], 0.55); add(c, zw[2]);
+  c = _c.copy(PAL.sumpf[0]).lerp(PAL.sumpf[1], n); if (h < WATER_Y + 0.4) c.lerp(PAL.sumpf[2], 0.7); add(c, zw[3]);
+  c = _c.copy(PAL.schatten[0]).lerp(PAL.schatten[1], sstep(0.45, 0.75, n)).lerp(PAL.schatten[2], n2 * 0.5); add(c, zw[4]);
+  const sh = 0.93 + n2 * 0.14; out.r *= sh; out.g *= sh; out.b *= sh;
+}
+function buildTerrain() {
+  const SEG = 200, geo = new THREE.PlaneGeometry(SIZE, SIZE, SEG, SEG); geo.rotateX(-Math.PI / 2);
+  const pos = geo.attributes.position, col = new Float32Array(pos.count * 3), c = new THREE.Color();
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), z = pos.getZ(i), h = heightAt(x, z); pos.setY(i, h);
+    terrainColor(x, z, h, c); col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeVertexNormals();
+  const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  m.receiveShadow = true; scene.add(m); return m;
+}
+const terrain = buildTerrain();
+// Lava und giftiges Wasser
+const lavaMat = new THREE.MeshBasicMaterial({ color: 0xff5a1a, fog: true, side: THREE.DoubleSide });
+{
+  const sh = new THREE.Shape(); sh.moveTo(BR - 6, -BR + 6); sh.lineTo(HALF + 6, -HALF - 6); sh.lineTo(HALF + 6, HALF + 6); sh.lineTo(BR - 6, BR - 6); sh.closePath();
+  const g = new THREE.ShapeGeometry(sh); g.rotateX(Math.PI / 2); // Shape-y -> z
+  const lava = new THREE.Mesh(g, lavaMat); lava.position.y = LAVA_Y; scene.add(lava);
+  const sh2 = new THREE.Shape(); sh2.moveTo(-BR + 6, BR - 6); sh2.lineTo(-HALF - 6, HALF + 6); sh2.lineTo(HALF + 6, HALF + 6); sh2.lineTo(BR - 6, BR - 6); sh2.closePath();
+  const g2 = new THREE.ShapeGeometry(sh2); g2.rotateX(Math.PI / 2);
+  var waterMat = new THREE.MeshLambertMaterial({ color: 0x4fbf3a, transparent: true, opacity: 0.72, emissive: 0x1d5a10, side: THREE.DoubleSide });
+  const water = new THREE.Mesh(g2, waterMat); water.position.y = WATER_Y; scene.add(water);
+}
+// Decke der Schattenhöhlen
+{
+  const verts = [], step = 8;
+  for (let x = -HALF - 4; x < -(BR + 12); x += step) for (let z = -HALF; z < HALF; z += step) {
+    const cx = x + step / 2, cz = z + step / 2; if (!underCeiling(cx, cz)) continue;
+    const y = (a, b) => ceilY(a, b);
+    const p = [[x, z], [x + step, z], [x + step, z + step], [x, z + step]].map(q => [q[0], y(q[0], q[1]), q[1]]);
+    verts.push(...p[0], ...p[1], ...p[2], ...p[0], ...p[2], ...p[3]);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(verts), 3)); g.computeVertexNormals();
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0x14101c, side: THREE.DoubleSide }));
+  m.castShadow = true; scene.add(m);
+}
+const ground = (x, z) => heightAt(x, z);
+
+// ============================================================================
+// 6) Geometrie-Helfer, Partikel
+// ============================================================================
+const _tm = new THREE.Matrix4(), _tq = new THREE.Quaternion(), _te = new THREE.Euler(), _tv = new THREE.Vector3(), _ts = new THREE.Vector3();
+function gadd(list, geo, color, p, r, s) { list.push({ geo, color: (typeof color === 'function' || color instanceof THREE.Color) ? color : hex(color), p: p || [0, 0, 0], r: r || [0, 0, 0], s: s || [1, 1, 1] }); }
+function gbake(list) { // mehrere Geometrien zu EINER mit Vertexfarben verschmelzen
+  let n = 0;
+  const parts = list.map(it => {
+    _te.set(it.r[0], it.r[1], it.r[2]); _tq.setFromEuler(_te); _tm.compose(_tv.set(it.p[0], it.p[1], it.p[2]), _tq, _ts.set(it.s[0], it.s[1], it.s[2]));
+    const g = it.geo.index ? it.geo.toNonIndexed() : it.geo.clone(); g.applyMatrix4(_tm); n += g.attributes.position.count; return { g, c: it.color };
+  });
+  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3); let o = 0;
+  for (const { g, c } of parts) {
+    const cnt = g.attributes.position.count; pos.set(g.attributes.position.array, o * 3); nor.set(g.attributes.normal.array, o * 3);
+    for (let i = 0; i < cnt; i++) { const cc = typeof c === 'function' ? c(Math.floor(i / 3)) : c; col[(o + i) * 3] = cc.r; col[(o + i) * 3 + 1] = cc.g; col[(o + i) * 3 + 2] = cc.b; }
+    o += cnt;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  geo.computeBoundingSphere(); return geo;
+}
+function rockGeo(detail, jit, seed, squash) {
+  const g = new THREE.IcosahedronGeometry(1, detail), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), h = hash2(Math.round(x * 100) + Math.round(y * 53), Math.round(z * 100) + Math.round(y * 77), seed);
+    const k = 1 + (h - 0.5) * jit; p.setXYZ(i, x * k, y * k * (squash || 1), z * k);
+  }
+  g.computeVertexNormals(); return g;
+}
+const litMat = (extra) => new THREE.MeshLambertMaterial(Object.assign({ vertexColors: true }, extra || {}));
+function labelSprite(text, color, big) {
+  const c = document.createElement('canvas'); c.width = 320; c.height = 72; const x = c.getContext('2d');
+  x.font = '700 30px "Segoe UI",Arial,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillStyle = 'rgba(8,10,20,.62)'; const w = Math.min(310, x.measureText(text).width + 30);
+  x.beginPath(); if (x.roundRect) x.roundRect(160 - w / 2, 8, w, 54, 14); else x.rect(160 - w / 2, 8, w, 54); x.fill();
+  x.strokeStyle = color; x.lineWidth = 2; x.stroke(); x.fillStyle = color; x.fillText(text, 160, 36);
+  const tex = new THREE.CanvasTexture(c);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, fog: false }));
+  sp.scale.set(big ? 8 : 6, big ? 1.8 : 1.35, 1); sp.renderOrder = 20; sp.userData.cv = c; return sp;
+}
+
+class Particles {
+  constructor(max, additive) {
+    this.max = max; this.i = 0;
+    this.pos = new Float32Array(max * 3).fill(-9999); this.col = new Float32Array(max * 3); this.size = new Float32Array(max); this.alpha = new Float32Array(max);
+    this.vel = new Float32Array(max * 3); this.life = new Float32Array(max); this.ml = new Float32Array(max); this.grav = new Float32Array(max); this.drag = new Float32Array(max); this.s0 = new Float32Array(max); this.grow = new Float32Array(max);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3)); g.setAttribute('pcol', new THREE.BufferAttribute(this.col, 3));
+    g.setAttribute('psize', new THREE.BufferAttribute(this.size, 1)); g.setAttribute('palpha', new THREE.BufferAttribute(this.alpha, 1));
+    this.mat = new THREE.ShaderMaterial({
+      uniforms: { uScale: { value: 500 } },
+      vertexShader: 'attribute vec3 pcol; attribute float psize; attribute float palpha; uniform float uScale; varying vec3 vC; varying float vA; void main(){ vC=pcol; vA=palpha; vec4 mv = modelViewMatrix*vec4(position,1.0); gl_PointSize = min(psize*uScale/max(0.1,-mv.z), 90.0); gl_Position = projectionMatrix*mv; }',
+      fragmentShader: 'varying vec3 vC; varying float vA; void main(){ float d = length(gl_PointCoord-0.5); if(d>0.5) discard; gl_FragColor = vec4(vC, smoothstep(0.5,0.05,d)*vA); }',
+      transparent: true, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending });
+    this.points = new THREE.Points(g, this.mat); this.points.frustumCulled = false; this.points.renderOrder = additive ? 5 : 4; scene.add(this.points);
+    this.geo = g; this.alive = 0;
+  }
+  emit(x, y, z, vx, vy, vz, life, size, color, grav, drag, grow) {
+    const k = this.i; this.i = (k + 1) % this.max; const c = color.isColor ? color : hex(color);
+    this.pos[k * 3] = x; this.pos[k * 3 + 1] = y; this.pos[k * 3 + 2] = z; this.vel[k * 3] = vx; this.vel[k * 3 + 1] = vy; this.vel[k * 3 + 2] = vz;
+    this.col[k * 3] = c.r; this.col[k * 3 + 1] = c.g; this.col[k * 3 + 2] = c.b; this.life[k] = this.ml[k] = life; this.s0[k] = size; this.size[k] = size; this.alpha[k] = 1;
+    this.grav[k] = grav || 0; this.drag[k] = drag || 0; this.grow[k] = grow || 0;
+  }
+  burst(x, y, z, n, speed, life, size, color, grav) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, u = Math.random() * 2 - 1, s = Math.sqrt(1 - u * u) * speed * (0.4 + Math.random() * 0.6); this.emit(x, y, z, Math.cos(a) * s, u * speed * 0.8 + speed * 0.3, Math.sin(a) * s, life * (0.6 + Math.random() * 0.6), size * (0.7 + Math.random() * 0.6), color, grav === undefined ? 9 : grav, 0.6); } }
+  update(dt) {
+    let any = false;
+    for (let k = 0; k < this.max; k++) {
+      if (this.life[k] <= 0) continue; any = true;
+      this.life[k] -= dt;
+      if (this.life[k] <= 0) { this.alpha[k] = 0; this.size[k] = 0; this.pos[k * 3 + 1] = -9999; continue; }
+      const d = 1 - Math.min(1, this.drag[k] * dt);
+      this.vel[k * 3] *= d; this.vel[k * 3 + 2] *= d; this.vel[k * 3 + 1] = this.vel[k * 3 + 1] * d - this.grav[k] * dt;
+      this.pos[k * 3] += this.vel[k * 3] * dt; this.pos[k * 3 + 1] += this.vel[k * 3 + 1] * dt; this.pos[k * 3 + 2] += this.vel[k * 3 + 2] * dt;
+      const f = this.life[k] / this.ml[k]; this.alpha[k] = Math.min(1, f * 2.2); this.size[k] = this.s0[k] * (1 + this.grow[k] * (1 - f));
+    }
+    if (any || this.alive) { const a = this.geo.attributes; a.position.needsUpdate = a.palpha.needsUpdate = a.psize.needsUpdate = a.pcol.needsUpdate = true; }
+    this.alive = any ? 1 : 0;
+  }
+}
+const pAdd = new Particles(1600, true), pNorm = new Particles(900, false);
+
+// ============================================================================
+// 7) Ressourcen-Knoten (InstancedMesh), Dekoration
+// ============================================================================
+const NODE = {}; // res -> {mesh, mat, rad, nodes[]}
+const nodes = [];  // alle Knoten
+const nodeGrid = new Map();
+function gridKey(x, z) { return Math.floor(x / 4) + ',' + Math.floor(z / 4); }
+function gridFree(x, z, d) {
+  const cx = Math.floor(x / 4), cz = Math.floor(z / 4), r = Math.ceil(d / 4);
+  for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) { const a = nodeGrid.get((cx + i) + ',' + (cz + j)); if (a) for (const p of a) if ((p[0] - x) ** 2 + (p[1] - z) ** 2 < d * d) return false; }
+  return true;
+}
+function gridAdd(x, z) { const k = gridKey(x, z); let a = nodeGrid.get(k); if (!a) nodeGrid.set(k, a = []); a.push([x, z]); }
+function slopeAt(x, z) { const h = heightAt(x, z); return Math.max(Math.abs(heightAt(x + 1.2, z) - h), Math.abs(heightAt(x, z + 1.2) - h)) / 1.2; }
+function randomIn(accept, tries, rng) { for (let t = 0; t < (tries || 200); t++) { const x = (rng() * 2 - 1) * HALF, z = (rng() * 2 - 1) * HALF; if (accept(x, z)) return [x, z]; } return null; }
+function scatterPoints(count, accept, minD, rng, clusters) {
+  const pts = []; let cen = [];
+  if (clusters) for (let i = 0; i < clusters; i++) { const c = randomIn(accept, 400, rng); if (c) cen.push(c); }
+  let guard = 0;
+  while (pts.length < count && guard++ < count * 80) {
+    let p;
+    if (cen.length) { const c = cen[Math.floor(rng() * cen.length)], a = rng() * 6.283, r = Math.sqrt(rng()) * 24; p = [c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r]; if (!accept(p[0], p[1])) continue; }
+    else { p = randomIn(accept, 60, rng); if (!p) continue; }
+    if (!gridFree(p[0], p[1], minD)) continue; gridAdd(p[0], p[1]); pts.push(p);
+  }
+  return pts;
+}
+const ZACC = {
+  0: (x, z) => { const d = Math.hypot(x, z); return d > 42 && d < BR - 5 && slopeAt(x, z) < 0.6; },
+  1: (x, z) => { const d = Math.hypot(x, z); return zoneW(x, z)[1] > 0.95 && d > BR + 12 && Math.abs(x) < 232 && z > -232 && slopeAt(x, z) < 0.6; },
+  2: (x, z) => { const d = Math.hypot(x, z); return zoneW(x, z)[2] > 0.95 && d > BR + 12 && x < 232 && heightAt(x, z) > LAVA_Y + 1.6 && slopeAt(x, z) < 0.7; },
+  3: (x, z) => { const d = Math.hypot(x, z); return zoneW(x, z)[3] > 0.95 && d > BR + 12 && z < 232 && heightAt(x, z) > WATER_Y + 0.7 && slopeAt(x, z) < 0.6; },
+  4: (x, z) => { const d = Math.hypot(x, z); return zoneW(x, z)[4] > 0.95 && d > BR + 14 && x > -232 && heightAt(x, z) > PH - 2.5 && slopeAt(x, z) < 0.7; }
+};
+function nodeGeometry(res) {
+  const L = [], rnd = mulberry32(hash2(res.length, 3, 5) * 1e6 | 0);
+  const fcol = (base, alt, chance) => { const b = hex(base), a = hex(alt); return i => { const h = hash2(i, 7, 99); const c = h < chance ? a.clone() : b.clone(); c.multiplyScalar(0.85 + hash2(i, 3, 5) * 0.3); return c; }; };
+  switch (res) {
+    case 'stein': gadd(L, rockGeo(0, 0.5, 1, 0.8), fcol('#8f959c', '#b9bec4', 0.3), [0, 0.55, 0], [0, 0, 0], [1.1, 0.95, 1.0]); gadd(L, rockGeo(0, 0.5, 2, 0.8), fcol('#7d8389', '#a4a9b0', 0.2), [0.95, 0.28, 0.35], [0, 1, 0], [0.5, 0.45, 0.5]); break;
+    case 'erz': gadd(L, rockGeo(0, 0.5, 3, 0.85), fcol('#7a4528', '#ff9a3a', 0.4), [0, 0.55, 0], [0, 0.5, 0], [1.1, 0.95, 1.0]); gadd(L, rockGeo(0, 0.5, 4, 0.8), fcol('#6c3c22', '#ff8a2a', 0.3), [-0.9, 0.3, 0.4], [0, 2, 0], [0.5, 0.45, 0.5]); break;
+    case 'faser': {
+      for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283; gadd(L, new THREE.ConeGeometry(0.1, 1.5 + (i % 3) * 0.25, 4), i % 2 ? '#4aa636' : '#63c449', [Math.cos(a) * 0.22, 0.7, Math.sin(a) * 0.22], [Math.sin(a) * 0.35, 0, -Math.cos(a) * 0.35]); }
+      gadd(L, new THREE.IcosahedronGeometry(0.3, 0), '#e4ff86', [0, 1.45, 0]); gadd(L, new THREE.IcosahedronGeometry(0.17, 0), '#fff2a0', [0.35, 1.1, 0.1]); break; }
+    case 'eis':
+      for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283; gadd(L, new THREE.OctahedronGeometry(0.42, 0), i % 2 ? '#a9e8ff' : '#e0f8ff', [Math.cos(a) * 0.45, 0.9, Math.sin(a) * 0.45], [Math.sin(a) * 0.35, a, -Math.cos(a) * 0.35], [0.8, 2.3 + (i % 3) * 0.5, 0.8]); }
+      gadd(L, new THREE.OctahedronGeometry(0.55, 0), '#d6f4ff', [0, 1.3, 0], [0, 0.4, 0], [0.9, 3.0, 0.9]); break;
+    case 'glut': gadd(L, rockGeo(0, 0.55, 5, 1.1), fcol('#2a2426', '#ff5a18', 0.45), [0, 0.7, 0], [0, 0.3, 0], [1.0, 1.1, 1.0]); gadd(L, rockGeo(0, 0.5, 6, 1.0), fcol('#322a2a', '#ff7a2a', 0.4), [0.8, 0.35, -0.4], [0, 1, 0], [0.55, 0.6, 0.55]); break;
+    case 'spore':
+      gadd(L, new THREE.CylinderGeometry(0.14, 0.2, 1.0, 6), '#7a9a40', [0, 0.5, 0]); gadd(L, new THREE.SphereGeometry(0.62, 8, 6), '#a6dc3c', [0, 1.2, 0], [0, 0, 0], [1, 0.85, 1]);
+      for (let i = 0; i < 6; i++) { const a = i * 1.05; gadd(L, new THREE.IcosahedronGeometry(0.13, 0), '#eaff8a', [Math.cos(a) * 0.45, 1.3 + (i % 2) * 0.2, Math.sin(a) * 0.45]); } break;
+    case 'leere':
+      for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283; gadd(L, new THREE.OctahedronGeometry(0.4, 0), i % 2 ? '#a560ff' : '#7a35e8', [Math.cos(a) * 0.4, 1.0, Math.sin(a) * 0.4], [Math.sin(a) * 0.3, a, -Math.cos(a) * 0.3], [0.8, 2.8 + (i % 3) * 0.6, 0.8]); }
+      gadd(L, new THREE.OctahedronGeometry(0.5, 0), '#d29bff', [0, 1.5, 0], [0, 0.4, 0], [0.9, 3.4, 0.9]); break;
+  }
+  return gbake(L);
+}
+const NODE_R = { stein: 1.2, erz: 1.2, faser: 1.0, eis: 1.2, glut: 1.2, spore: 1.0, leere: 1.3 };
+const NODE_GLOW = { eis: ['#2a9ae0', 0.12, 0.85], leere: ['#9a3cff', 0.55, 0.95], faser: ['#5cff3c', 0.0, 0.6], glut: ['#ff3a00', 0.32, 0.45], spore: ['#4a9a10', 0.18, 0.4] };
+function buildNodes() {
+  const rng = mulberry32(777), tmpC = new THREE.Color();
+  for (const res in CONFIG.res) {
+    const R = CONFIG.res[res]; if (!R.node || !R.node.count) continue;
+    const zone = R.zone; const geo = nodeGeometry(res);
+    const gl = NODE_GLOW[res];
+    const mat = litMat(gl ? { emissive: hex(gl[0]), emissiveIntensity: gl[1] } : {});
+    const mesh = new THREE.InstancedMesh(geo, mat, R.node.count); mesh.frustumCulled = false; scene.add(mesh);
+    const pts = scatterPoints(R.node.count, ZACC[zone], zone === 0 ? 3.2 : 3.8, rng, zone === 0 ? 0 : 4);
+    NODE[res] = { mesh, mat, rad: NODE_R[res], list: [] };
+    pts.forEach((p, i) => {
+      const rich = rng() < CONFIG.tower.richChance, s = (0.8 + rng() * 0.6) * (rich ? 1.3 : 1);
+      const n = { res, x: p[0], z: p[1], y: heightAt(p[0], p[1]) - 0.1, s, rot: rng() * 6.283, hp: R.node.hp, max: R.node.hp, alive: true, timer: 0, anim: 1, rich, idx: i, mesh, rad: NODE_R[res] * s, perfect: false };
+      nodes.push(n); NODE[res].list.push(n); setNodeMatrix(n);
+      tmpC.setRGB(1, 1, 1).multiplyScalar(rich ? 1.35 : 0.9 + rng() * 0.2); mesh.setColorAt(i, tmpC);
+    });
+    mesh.count = pts.length; mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  }
+}
+function setNodeMatrix(n) {
+  const s = n.s * Math.max(0.0005, n.anim); _te.set(0, n.rot, 0); _tq.setFromEuler(_te); _tm.compose(_tv.set(n.x, n.y, n.z), _tq, _ts.set(s, s, s));
+  n.mesh.setMatrixAt(n.idx, _tm); n.mesh.instanceMatrix.needsUpdate = true;
+}
+buildNodes();
+
+// Dekoration (nicht abbaubar), je Typ ein InstancedMesh
+function buildDecor() {
+  const rng = mulberry32(4242);
+  const mk = (geo, mat, pts, fn) => {
+    if (!pts.length) return null;
+    const m = new THREE.InstancedMesh(geo, mat, pts.length); m.frustumCulled = false; const col = new THREE.Color();
+    pts.forEach((p, i) => { const o = fn(p, i, rng); _te.set(o.rx || 0, o.ry || 0, o.rz || 0); _tq.setFromEuler(_te); _tm.compose(_tv.set(p[0], o.y === undefined ? heightAt(p[0], p[1]) : o.y, p[1]), _tq, _ts.set(o.sx || o.s, o.sy || o.s, o.sz || o.s)); m.setMatrixAt(i, _tm); col.set(o.c || '#ffffff'); m.setColorAt(i, col); });
+    m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; scene.add(m); return m;
+  };
+  const acc0 = (x, z) => { const d = Math.hypot(x, z); return d > 34 && d < BR - 2; };
+  const P = (n, acc, md) => scatterPoints(n, acc, md || 2, rng);
+  // Krater: Kiesel, violette Spitzen, leuchtende Blüten
+  const peb = new THREE.IcosahedronGeometry(1, 0); mk(gbake([{ geo: peb, color: hex('#a0765a'), p: [0, 0.3, 0], r: [0, 0, 0], s: [1, 0.6, 1] }]), litMat(), P(260, acc0, 1.2), (p, i, r) => ({ s: 0.2 + r() * 0.45, ry: r() * 6, c: r() < 0.5 ? '#c9a88c' : '#8d6a52' }));
+  mk(gbake([{ geo: new THREE.ConeGeometry(0.6, 3.2, 5), color: hex('#8a5aa8'), p: [0, 1.4, 0], r: [0, 0, 0], s: [1, 1, 1] }]), litMat(), P(46, acc0, 4), (p, i, r) => ({ s: 0.7 + r() * 1.1, ry: r() * 6, rz: (r() - 0.5) * 0.2, c: r() < 0.5 ? '#ffffff' : '#c8a0ff' }));
+  const bulbG = gbake([{ geo: new THREE.CylinderGeometry(0.05, 0.08, 0.9, 5), color: hex('#3f7a3a'), p: [0, 0.45, 0], r: [0, 0, 0], s: [1, 1, 1] }, { geo: new THREE.SphereGeometry(0.28, 8, 6), color: hex('#ff9bd8'), p: [0, 1.0, 0], r: [0, 0, 0], s: [1, 1, 1] }]);
+  window.bulbMat = litMat({ emissive: hex('#ff4aa8'), emissiveIntensity: 0.1 });
+  mk(bulbG, bulbMat, P(70, acc0, 2.5), (p, i, r) => ({ s: 0.8 + r() * 0.8, ry: r() * 6 }));
+  mk(gbake([{ geo: rockGeo(0, 0.5, 8, 0.8), color: hex('#6a5a66'), p: [0, 0.8, 0], r: [0, 0, 0], s: [1, 1, 1] }]), litMat(), P(26, (x, z) => { const d = Math.hypot(x, z); return d > 46 && d < BR - 2; }, 6), (p, i, r) => ({ sx: 2 + r() * 2, sy: 1.5 + r() * 2, sz: 2 + r() * 2, ry: r() * 6, c: '#b8a0b0' }));
+  // Frost: Eisspitzen & Schneehügel
+  mk(gbake([{ geo: new THREE.ConeGeometry(0.7, 4, 5), color: hex('#cfeeff'), p: [0, 2, 0], r: [0, 0, 0], s: [1, 1, 1] }]), litMat({ emissive: hex('#2a6a9a'), emissiveIntensity: 0.1 }), P(80, ZACC[1], 3), (p, i, r) => ({ s: 0.6 + r() * 1.4, sy: 0.8 + r() * 1.8, sx: 0.6 + r() * 0.9, sz: 0.6 + r() * 0.9, ry: r() * 6, rz: (r() - 0.5) * 0.3 }));
+  mk(gbake([{ geo: new THREE.SphereGeometry(1, 8, 5), color: hex('#f4f8fc'), p: [0, 0, 0], r: [0, 0, 0], s: [1, 0.45, 1] }]), litMat(), P(70, ZACC[1], 5), (p, i, r) => ({ sx: 2 + r() * 3, sy: 1.5 + r(), sz: 2 + r() * 3, ry: r() * 6, y: heightAt(p[0], p[1]) - 0.2 }));
+  // Glut: Obsidian-Spitzen & Lavafelsen
+  mk(gbake([{ geo: new THREE.ConeGeometry(0.8, 5, 5), color: hex('#1a1416'), p: [0, 2.5, 0], r: [0, 0, 0], s: [1, 1, 1] }, { geo: new THREE.ConeGeometry(0.25, 1.0, 5), color: hex('#ff6a20'), p: [0, 4.6, 0], r: [0, 0, 0], s: [1, 1, 1] }]), litMat({ emissive: hex('#c83a08'), emissiveIntensity: 0.3 }), P(80, ZACC[2], 3), (p, i, r) => ({ s: 0.6 + r() * 1.4, sy: 0.7 + r() * 1.5, ry: r() * 6, rz: (r() - 0.5) * 0.25 }));
+  // Sumpf: riesige Pilze
+  const mush = gbake([{ geo: new THREE.CylinderGeometry(0.35, 0.55, 3.2, 7), color: hex('#d8d2a8'), p: [0, 1.6, 0], r: [0, 0, 0], s: [1, 1, 1] }, { geo: new THREE.SphereGeometry(2, 10, 6, 0, 6.283, 0, 1.4), color: hex('#ffffff'), p: [0, 3.0, 0], r: [0, 0, 0], s: [1, 0.8, 1] }, { geo: new THREE.IcosahedronGeometry(0.25, 0), color: hex('#f4ffb0'), p: [0.9, 4.4, 0.5], r: [0, 0, 0], s: [1, 1, 1] }, { geo: new THREE.IcosahedronGeometry(0.2, 0), color: hex('#f4ffb0'), p: [-0.8, 4.3, -0.7], r: [0, 0, 0], s: [1, 1, 1] }]);
+  window.mushMat = litMat({ emissive: hex('#46a014'), emissiveIntensity: 0.12 });
+  const mcols = ['#8ee05a', '#c8e04a', '#5acfa0', '#d0f070', '#7ad870'];
+  mk(mush, mushMat, P(64, ZACC[3], 4), (p, i, r) => ({ s: 0.6 + r() * 1.5, ry: r() * 6, c: mcols[Math.floor(r() * mcols.length)] }));
+  // Schattenhöhlen: Stalagmiten + Stalaktiten
+  mk(gbake([{ geo: new THREE.ConeGeometry(0.8, 4.5, 5), color: hex('#2a2238'), p: [0, 2.2, 0], r: [0, 0, 0], s: [1, 1, 1] }]), litMat(), P(70, ZACC[4], 3), (p, i, r) => ({ s: 0.7 + r() * 1.3, sy: 0.7 + r() * 1.6, ry: r() * 6 }));
+  const stalPts = P(90, (x, z) => ZACC[4](x, z) && underCeiling(x, z), 4);
+  mk(gbake([{ geo: new THREE.ConeGeometry(0.8, 5, 5), color: hex('#1c1628'), p: [0, -2.5, 0], r: [Math.PI, 0, 0], s: [1, 1, 1] }]), litMat(), stalPts, (p, i, r) => ({ s: 0.7 + r() * 1.2, sy: 0.8 + r() * 1.6, ry: r() * 6, y: ceilY(p[0], p[1]) + 0.5 }));
+}
+buildDecor();
+
+// ============================================================================
+// 8) Basis: Rakete, Stationen, Bauplätze
+// ============================================================================
+const BASE = { rocket: [0, -18], lager: [15, 6], werk: [-15, 6], labor: [0, 19], rampe: [9, -11], tower: [-34, -26] };
+const PADS = Array.from({ length: CONFIG.world.padCount }, (_, i) => { const a = (i + 0.5) * Math.PI / 4; return [Math.cos(a) * 27, Math.sin(a) * 27]; });
+const colliders = [];   // {x,z,r}
+const interacts = [];   // {x,z,r,label(),fn()}
+const baseGroup = new THREE.Group(); scene.add(baseGroup);
+function addCollider(x, z, r) { colliders.push({ x, z, r }); }
+const matLit = litMat({ emissive: hex('#1c1c26'), emissiveIntensity: 1 }); const matGlow = new THREE.MeshBasicMaterial({ vertexColors: true, fog: true });
+function placed(geo, mat, x, z, cast) { const m = new THREE.Mesh(geo, mat); m.position.set(x, heightAt(x, z), z); m.castShadow = !!cast; m.receiveShadow = false; baseGroup.add(m); return m; }
+const B = (list, g, c, p, r, s) => gadd(list, g, c, p, r, s);
+
+function buildBase() {
+  // --- Lager (Depot) ---
+  { const L = [], GL = [];
+    B(L, new THREE.BoxGeometry(7, 0.5, 5), '#4a5062', [0, 0.25, 0]);
+    B(L, new THREE.BoxGeometry(6, 3, 0.4), '#7b8399', [0, 2, -2.2]); B(L, new THREE.BoxGeometry(0.4, 3, 4.4), '#69708a', [-2.9, 2, 0]); B(L, new THREE.BoxGeometry(0.4, 3, 4.4), '#69708a', [2.9, 2, 0]);
+    B(L, new THREE.BoxGeometry(6.4, 0.4, 5), '#556', [0, 3.7, 0]);
+    for (let i = 0; i < 4; i++) B(L, new THREE.BoxGeometry(1.1, 1.1, 1.1), ['#d98a3a', '#7aa0d0', '#8fd07a', '#c07ad0'][i], [-1.8 + i * 1.2, 1.05, -0.8 + (i % 2) * 1.2], [0, i, 0]);
+    B(GL, new THREE.CylinderGeometry(0.15, 0.15, 2.4, 6), '#ffd36b', [0, 5.1, 0]); B(GL, new THREE.SphereGeometry(0.5, 8, 6), '#ffe9a0', [0, 6.5, 0]);
+    const g = new THREE.Group(); g.position.set(BASE.lager[0], heightAt(...BASE.lager), BASE.lager[1]); g.rotation.y = -0.5;
+    const m = new THREE.Mesh(gbake(L), matLit); m.castShadow = true; g.add(m); g.add(new THREE.Mesh(gbake(GL), matGlow)); baseGroup.add(g);
+    const sp = labelSprite('Lager', '#ffd36b'); sp.position.set(0, 8.4, 0); g.add(sp);
+    addCollider(BASE.lager[0], BASE.lager[1], 4.2); W.lagerBeacon = g;
+  }
+  // --- Werkbank ---
+  { const L = [], GL = [];
+    B(L, new THREE.BoxGeometry(4.4, 0.35, 2), '#8a6a44', [0, 1.05, 0]); for (const sx of [-1.9, 1.9]) for (const sz of [-0.8, 0.8]) B(L, new THREE.BoxGeometry(0.25, 1, 0.25), '#555a66', [sx, 0.5, sz]);
+    B(L, new THREE.BoxGeometry(1.2, 0.8, 0.9), '#444a58', [-1.2, 1.6, 0]); B(L, new THREE.CylinderGeometry(0.45, 0.55, 0.5, 8), '#9aa2b4', [1.2, 1.5, 0]);
+    B(L, new THREE.BoxGeometry(0.2, 2.6, 0.2), '#555a66', [-2.1, 1.3, -1.3]); B(L, new THREE.BoxGeometry(4.4, 0.2, 0.2), '#555a66', [0, 2.6, -1.3]);
+    B(GL, new THREE.BoxGeometry(0.9, 0.12, 0.5), '#ffb347', [0, 2.45, -1.3]);
+    const g = new THREE.Group(); g.position.set(BASE.werk[0], heightAt(...BASE.werk), BASE.werk[1]); g.rotation.y = 0.5;
+    const m = new THREE.Mesh(gbake(L), matLit); m.castShadow = true; g.add(m); g.add(new THREE.Mesh(gbake(GL), matGlow)); baseGroup.add(g);
+    const sp = labelSprite('Werkbank', '#ffb347'); sp.position.set(0, 4.2, 0); g.add(sp); addCollider(BASE.werk[0], BASE.werk[1], 2.6);
+  }
+  // --- Anzug-Labor ---
+  { const L = [], GL = [];
+    B(L, new THREE.CylinderGeometry(3.2, 3.5, 0.4, 10), '#566', [0, 0.2, 0]);
+    B(L, new THREE.SphereGeometry(2.6, 12, 8, 0, 6.283, 0, 1.45), '#cfe6f2', [0, 0.4, 0], [0, 0, 0], [1, 0.95, 1]);
+    B(L, new THREE.BoxGeometry(1.2, 1.2, 0.8), '#445', [0, 0.9, 1.6]);
+    B(GL, new THREE.BoxGeometry(0.9, 0.6, 0.1), '#7cc8ff', [0, 1.3, 2.05]); B(GL, new THREE.TorusGeometry(2.62, 0.07, 6, 24), '#7cc8ff', [0, 0.5, 0], [Math.PI / 2, 0, 0]);
+    const g = new THREE.Group(); g.position.set(BASE.labor[0], heightAt(...BASE.labor), BASE.labor[1]); g.rotation.y = Math.PI;
+    const m = new THREE.Mesh(gbake(L), litMat({ emissive: hex('#1a3a50'), emissiveIntensity: 0.25 })); m.castShadow = true; g.add(m); g.add(new THREE.Mesh(gbake(GL), matGlow)); baseGroup.add(g);
+    const sp = labelSprite('Anzug-Labor', '#7cc8ff'); sp.position.set(0, 4.6, 0); g.add(sp); addCollider(BASE.labor[0], BASE.labor[1], 3.4);
+  }
+  // --- Raketenrampe (Pad + Konsole) ---
+  { const L = [], GL = [];
+    B(L, new THREE.CylinderGeometry(7.5, 8, 0.3, 20), '#4d5262', [0, 0.15, 0]); B(L, new THREE.TorusGeometry(7.4, 0.15, 6, 32), '#ffb347', [0, 0.32, 0], [Math.PI / 2, 0, 0]);
+    for (let i = 0; i < 3; i++) { const a = i * 2.09 + 0.5; B(L, new THREE.BoxGeometry(0.4, 8, 0.4), '#6a7084', [Math.cos(a) * 6.6, 4, Math.sin(a) * 6.6]); }
+    const g = new THREE.Group(); g.position.set(BASE.rocket[0], 0, BASE.rocket[1]);
+    const m = new THREE.Mesh(gbake(L), matLit); g.add(m); baseGroup.add(g);
+    const L2 = [], G2 = [];
+    B(L2, new THREE.BoxGeometry(1.6, 1.4, 1), '#5a6178', [0, 0.7, 0]); B(L2, new THREE.BoxGeometry(1.5, 0.15, 1.1), '#8a92aa', [0, 1.45, 0], [-0.4, 0, 0]);
+    B(G2, new THREE.BoxGeometry(1.3, 0.05, 0.6), '#ff8a3a', [0, 1.5, 0.02], [-0.4, 0, 0]);
+    const c = new THREE.Group(); c.position.set(BASE.rampe[0], heightAt(...BASE.rampe), BASE.rampe[1]); c.rotation.y = 0.9;
+    const cm = new THREE.Mesh(gbake(L2), matLit); cm.castShadow = true; c.add(cm); c.add(new THREE.Mesh(gbake(G2), matGlow)); baseGroup.add(c);
+    const sp = labelSprite('Raketenrampe', '#ff8a3a'); sp.position.set(0, 3.2, 0); c.add(sp); addCollider(BASE.rampe[0], BASE.rampe[1], 1.4);
+  }
+  // --- Signalturm (kaputt/repariert) ---
+  { const g = new THREE.Group(); g.position.set(BASE.tower[0], heightAt(...BASE.tower), BASE.tower[1]); baseGroup.add(g); W.tower = g;
+    const L = []; B(L, new THREE.CylinderGeometry(0.25, 0.5, 12, 6), '#8a90a4', [0, 6, 0]); for (let i = 0; i < 5; i++) B(L, new THREE.TorusGeometry(0.6 + (4 - i) * 0.07, 0.06, 4, 8), '#aab', [0, 2 + i * 2, 0], [Math.PI / 2, 0, 0]);
+    B(L, new THREE.BoxGeometry(2.2, 0.2, 0.2), '#aab', [0, 11, 0]); B(L, new THREE.BoxGeometry(0.2, 0.2, 2.2), '#aab', [0, 10.2, 0]);
+    const mesh = new THREE.Mesh(gbake(L), matLit); mesh.castShadow = true; g.add(mesh); W.towerMesh = mesh;
+    const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.55, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff3a3a, fog: false })); beacon.position.y = 12.4; g.add(beacon); W.towerBeacon = beacon;
+    const sp = labelSprite('Signalturm', '#ff8080'); sp.position.set(0, 14.6, 0); g.add(sp); W.towerLabel = sp; addCollider(BASE.tower[0], BASE.tower[1], 1.4);
+  }
+  // Bauplätze
+  PADS.forEach((p, i) => {
+    const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+    x.strokeStyle = '#8fffa0'; x.lineWidth = 8; x.strokeRect(10, 10, 108, 108); x.fillStyle = 'rgba(143,255,160,.22)'; x.fillRect(14, 14, 100, 100);
+    x.strokeStyle = 'rgba(143,255,160,.9)'; x.lineWidth = 3; x.beginPath(); x.moveTo(64, 36); x.lineTo(64, 92); x.moveTo(36, 64); x.lineTo(92, 64); x.stroke();
+    const tex = new THREE.CanvasTexture(c);
+    const pm = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), new THREE.MeshBasicMaterial({ map: tex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+    pm.rotation.x = -Math.PI / 2; pm.position.set(p[0], heightAt(p[0], p[1]) + 0.08, p[1]); scene.add(pm);
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(3.6, 3.9, 0.3, 4), litMat({ vertexColors: false, color: 0x3a3f50 })); base.rotation.y = Math.PI / 4; base.position.set(p[0], heightAt(p[0], p[1]) + 0.1, p[1]); base.visible = false; scene.add(base);
+    PAD[i] = { i, x: p[0], z: p[1], y: heightAt(p[0], p[1]), mark: pm, base, mach: null, type: null, level: 0, label: null };
+    interacts.push({ x: p[0], z: p[1], r: 4.6, label: () => G.machines[i] ? 'E – ' + CONFIG.mach[G.machines[i].type].name + ' (Stufe ' + G.machines[i].level + ')' : 'E – Bauplatz: Maschine bauen', fn: () => openPad(i) });
+  });
+  interacts.push({ x: BASE.lager[0], z: BASE.lager[1], r: 7, label: () => packCount() > 0 ? 'E – Rucksack im Lager abladen' : 'E – Lager (Rucksack ist leer)', fn: () => depositAll() });
+  interacts.push({ x: BASE.werk[0], z: BASE.werk[1], r: 5, label: () => 'E – Werkbank', fn: () => openWindow('werk') });
+  interacts.push({ x: BASE.labor[0], z: BASE.labor[1], r: 5.5, label: () => 'E – Anzug-Labor', fn: () => openWindow('labor') });
+  interacts.push({ x: BASE.rampe[0], z: BASE.rampe[1], r: 5, label: () => 'E – Raketenrampe', fn: () => openWindow('rampe') });
+  interacts.push({ x: BASE.tower[0], z: BASE.tower[1], r: 6, label: () => G.tower ? 'E – Signalturm (aktiv)' : 'E – Signalturm reparieren', fn: () => openWindow('tower') });
+}
+const PAD = []; const W = {};
+
+// --- Rakete ---
+const rocket = { root: new THREE.Group(), tilt: new THREE.Group(), parts: [], damaged: null, glows: [], flame: null, lift: 0, tiltTarget: -0.34 };
+function buildRocket() {
+  const L = [], RT = rocket;
+  RT.root.position.set(BASE.rocket[0], 0, BASE.rocket[1]); scene.add(RT.root); RT.root.add(RT.tilt);
+  B(L, new THREE.CylinderGeometry(1.9, 2.1, 9, 12), '#d4d8e2', [0, 5.5, 0]); B(L, new THREE.ConeGeometry(1.9, 3.8, 12), '#e8553c', [0, 11.9, 0]);
+  B(L, new THREE.CylinderGeometry(2.12, 2.12, 0.5, 12), '#e8553c', [0, 3.2, 0]); B(L, new THREE.CylinderGeometry(2.12, 2.12, 0.5, 12), '#e8553c', [0, 7.4, 0]);
+  B(L, new THREE.CylinderGeometry(1.7, 2.2, 1.0, 12), '#555a66', [0, 0.9, 0]);
+  for (let i = 0; i < 3; i++) { const a = i * 2.094; B(L, new THREE.BoxGeometry(0.2, 3, 2.2), i === 1 ? '#6a6f7a' : '#e8553c', [Math.cos(a) * 2.5, 2.1, Math.sin(a) * 2.5], [0, -a, 0], [1, 1, 1]); }
+  B(L, new THREE.SphereGeometry(0.7, 8, 6), '#3a5a8a', [0, 8.5, 1.7], [0, 0, 0], [1, 1, 0.5]);
+  const body = new THREE.Mesh(gbake(L), litMat()); body.castShadow = true; RT.tilt.add(body);
+  // beschädigt: Löcher + Schrott
+  const D = []; B(D, new THREE.BoxGeometry(1.6, 1.2, 0.3), '#25252c', [0.2, 4.6, 1.95], [0, 0.1, 0]); B(D, new THREE.BoxGeometry(1.2, 2, 0.3), '#2c2420', [-1.4, 6.8, 1.4], [0, -0.7, 0]); B(D, new THREE.BoxGeometry(1.5, 0.9, 0.3), '#25252c', [1.5, 8.6, 1.1], [0, 0.9, 0.2]);
+  B(D, new THREE.BoxGeometry(0.4, 2.2, 0.4), '#7a6a5a', [2.8, 1.2, 2.4], [0.2, 0, 1.2]);
+  RT.damaged = new THREE.Mesh(gbake(D), litMat()); RT.tilt.add(RT.damaged);
+  // Teil 1: Rumpfplatten
+  { const P = [], G1 = []; for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283 + 0.3; B(P, new THREE.BoxGeometry(1.9, 2.4, 0.18), '#e9edf5', [Math.cos(a) * 2.02, 5.4, Math.sin(a) * 2.02], [0, -a + Math.PI / 2, 0]); }
+    B(P, new THREE.CylinderGeometry(2.14, 2.14, 0.22, 12), '#ffd36b', [0, 4.9, 0]); RT.parts[0] = new THREE.Mesh(gbake(P), litMat()); }
+  // Teil 2: Navigationscomputer (Antenne + Schüssel)
+  { const P = [], G2 = []; B(P, new THREE.CylinderGeometry(0.1, 0.1, 2.4, 6), '#aab', [0, 14.4, 0]); B(P, new THREE.SphereGeometry(0.9, 10, 4, 0, 6.283, 0, 1.2), '#e0e4ee', [0.5, 15.4, 0], [Math.PI * 0.75, 0, 0.4]);
+    B(G2, new THREE.SphereGeometry(0.22, 8, 6), '#7cf', [0.5, 15.9, 0.3]); B(P, new THREE.BoxGeometry(1.2, 0.9, 0.5), '#6e7690', [0, 8.2, -1.9]);
+    RT.parts[1] = new THREE.Group(); RT.parts[1].add(new THREE.Mesh(gbake(P), litMat())); RT.glows[1] = new THREE.Mesh(gbake(G2), matGlow); RT.parts[1].add(RT.glows[1]); }
+  // Teil 3: Triebwerk
+  { const P = [], G3 = []; B(P, new THREE.CylinderGeometry(0.9, 1.4, 1.8, 10), '#5a606c', [0, -0.4, 0]); for (let i = 0; i < 3; i++) { const a = i * 2.094 + 1; B(P, new THREE.CylinderGeometry(0.4, 0.75, 1.5, 8), '#6b7280', [Math.cos(a) * 1.3, -0.2, Math.sin(a) * 1.3]); B(G3, new THREE.CylinderGeometry(0.34, 0.5, 0.3, 8), '#ff9a3a', [Math.cos(a) * 1.3, -1.0, Math.sin(a) * 1.3]); }
+    B(G3, new THREE.CylinderGeometry(0.8, 1.15, 0.3, 10), '#ffb060', [0, -1.25, 0]);
+    RT.parts[2] = new THREE.Group(); RT.parts[2].add(new THREE.Mesh(gbake(P), litMat())); RT.glows[2] = new THREE.Mesh(gbake(G3), matGlow); RT.parts[2].add(RT.glows[2]); }
+  // Teil 4: Lebenserhaltung
+  { const P = [], G4 = []; B(P, new THREE.CylinderGeometry(0.6, 0.6, 3, 8), '#4aa86a', [2.7, 3.2, 0.4]); B(P, new THREE.CylinderGeometry(0.15, 0.15, 3.4, 6), '#889', [2.2, 5.2, 0.2], [0, 0, 0.3]);
+    B(G4, new THREE.SphereGeometry(0.62, 8, 6), '#8affb0', [0, 8.5, 1.9], [0, 0, 0], [1, 1, 0.4]); B(G4, new THREE.SphereGeometry(0.2, 6, 4), '#caffd8', [2.7, 4.6, 0.4]);
+    RT.parts[3] = new THREE.Group(); RT.parts[3].add(new THREE.Mesh(gbake(P), litMat())); RT.glows[3] = new THREE.Mesh(gbake(G4), matGlow); RT.parts[3].add(RT.glows[3]); }
+  // Teil 5: Leerenkern
+  { const G5 = []; B(G5, new THREE.TorusGeometry(2.45, 0.22, 8, 24), '#c07bff', [0, 2.2, 0], [Math.PI / 2, 0, 0]); B(G5, new THREE.TorusGeometry(2.3, 0.14, 8, 24), '#9a50ff', [0, 6.2, 0], [Math.PI / 2, 0, 0]);
+    B(G5, new THREE.OctahedronGeometry(0.8, 0), '#e0b8ff', [0, 1.4, 2.2], [0, 0.4, 0], [0.8, 1.6, 0.8]);
+    RT.parts[4] = new THREE.Group(); RT.glows[4] = new THREE.Mesh(gbake(G5), matGlow); RT.parts[4].add(RT.glows[4]); }
+  RT.parts.forEach(p => { p.visible = false; RT.tilt.add(p); if (p.isMesh) p.castShadow = true; });
+  // Flamme (nur beim Start)
+  RT.flame = new THREE.Mesh(new THREE.ConeGeometry(1.4, 7, 10), new THREE.MeshBasicMaterial({ color: 0xffa040, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+  RT.flame.rotation.x = Math.PI; RT.flame.position.y = -3.2; RT.flame.visible = false; RT.tilt.add(RT.flame);
+  RT.tilt.position.y = 0; RT.tilt.rotation.z = -0.34;
+  RT.root.position.y = 0; addCollider(BASE.rocket[0], BASE.rocket[1], 4.2);
+  // Raketen-Interaktion über Konsole
+}
+function applyRocketParts() {
+  rocket.parts.forEach((p, i) => { p.visible = i < G.parts; });
+  rocket.damaged.visible = G.parts < 1;
+  rocket.tiltTarget = [-0.34, -0.22, -0.22, -0.12, -0.12, 0][Math.min(5, G.parts)];
+  if (G.launchPaid || G.launched) rocket.tiltTarget = 0;
+}
+buildRocket(); buildBase();
+
+// Hazard-Grenzen (Nebelwände)
+const walls = [];
+function buildWalls() {
+  const mkTex = () => { const c = document.createElement('canvas'); c.width = 128; c.height = 128; const x = c.getContext('2d'); const gr = x.createLinearGradient(0, 128, 0, 0); gr.addColorStop(0, 'rgba(255,255,255,.75)'); gr.addColorStop(0.5, 'rgba(255,255,255,.28)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 128, 128); for (let i = 0; i < 30; i++) { x.fillStyle = 'rgba(0,0,0,' + (0.18 + Math.random() * 0.25) + ')'; x.fillRect(Math.random() * 128, 0, 2 + Math.random() * 7, 128); } const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
+  const cols = ['#9fd8ff', '#ff6a2a', '#9bff4a', '#b06bff'];
+  const dirs = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+  dirs.forEach((d, i) => {
+    const tc = Math.atan2(d[0], d[1]); const tex = mkTex(); tex.repeat.set(10, 1);
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(BR, BR, 34, 40, 1, true, tc - Math.PI / 4, Math.PI / 2), new THREE.MeshBasicMaterial({ map: tex, color: cols[i], transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+    m.position.y = 10; scene.add(m); walls.push(tex);
+  });
+  [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(d => {
+    const len = HALF * 1.4142 + 14 - BR, ang = Math.atan2(-d[1], d[0]), tex = mkTex(); tex.repeat.set(14, 1);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(len, 34), new THREE.MeshBasicMaterial({ map: tex, color: 0xffffff, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+    const mid = (BR + HALF * 1.4142 + 14) / 2 * 0.7071; m.position.set(d[0] * mid, 10, d[1] * mid);
+    m.rotation.y = ang; scene.add(m); walls.push(tex);
+  });
+}
+buildWalls();
+
+// ============================================================================
+// 9) Spieler, Eingabe, Kamera
+// ============================================================================
+const ENV = { night: 0, day: 1, sunElev: 1, zw: [1, 0, 0, 0, 0] };
+const UIS = { playing: false, locked: false, noLock: false, everLocked: false, paused: false, win: null, queue: [], lockGrace: 0, escToggled: false };
+const keys = {}; const press = {};   // press: einmalige Tastendrücke pro Frame
+const MOUSE = { l: false, rPress: false };
+const P = {
+  pos: new THREE.Vector3(6, 0, 12), vel: new THREE.Vector3(), yaw: Math.PI, pitch: 0.3, body: 0, camDist: 6.5, camWant: 6.5,
+  grounded: true, stamina: 5, exhausted: false, fuel: 3, hazard: 0, hazardKind: null, ko: 0, zone: 0, airT: 0, stepAcc: 0, anim: 0, speedXZ: 0, jetting: false,
+  shockCd: 0, shake: 0, haveAimed: false, inLava: false, inWater: false, head: new THREE.Vector3()
+};
+P.pos.y = heightAt(P.pos.x, P.pos.z); P.stamina = upgVal('stamina');
+const maxStamina = () => upgVal('stamina');
+const maxFuel = () => upgVal('tank');
+
+// --- Modell ---
+const PM = {};
+function buildPlayerModel() {
+  const g = new THREE.Group(), mat = c => new THREE.MeshLambertMaterial({ color: c });
+  const white = mat(0xe8ecf4), orange = mat(0xff8a2a), dark = mat(0x2c3242);
+  const add = (geo, m, x, y, z, parent) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; (parent || g).add(o); return o; };
+  PM.torso = add(new THREE.BoxGeometry(0.62, 0.8, 0.4), white, 0, 1.15, 0);
+  add(new THREE.BoxGeometry(0.64, 0.14, 0.42), orange, 0, 0.8, 0);
+  PM.head = new THREE.Group(); PM.head.position.set(0, 1.78, 0); g.add(PM.head);
+  add(new THREE.SphereGeometry(0.36, 14, 10), white, 0, 0, 0, PM.head);
+  PM.visor = add(new THREE.SphereGeometry(0.29, 12, 8), new THREE.MeshLambertMaterial({ color: 0x14224a, emissive: 0x2a4fb0, emissiveIntensity: 0.55 }), 0, 0.02, 0.13, PM.head); PM.visor.scale.set(1.05, 0.8, 0.75);
+  PM.pack = new THREE.Group(); PM.pack.position.set(0, 1.18, -0.33); g.add(PM.pack);
+  PM.packBody = add(new THREE.BoxGeometry(0.56, 0.8, 0.26), orange, 0, 0, 0, PM.pack);
+  PM.packGlowMat = new THREE.MeshBasicMaterial({ color: 0x556070 });
+  PM.packGlow = add(new THREE.BoxGeometry(0.4, 0.55, 0.04), PM.packGlowMat, 0, 0, -0.145, PM.pack);
+  PM.armL = new THREE.Group(); PM.armL.position.set(-0.42, 1.45, 0); g.add(PM.armL); add(new THREE.BoxGeometry(0.2, 0.7, 0.2), white, 0, -0.3, 0, PM.armL); add(new THREE.BoxGeometry(0.22, 0.14, 0.22), dark, 0, -0.68, 0, PM.armL);
+  PM.armR = new THREE.Group(); PM.armR.position.set(0.42, 1.45, 0); g.add(PM.armR); add(new THREE.BoxGeometry(0.2, 0.7, 0.2), white, 0, -0.3, 0, PM.armR); add(new THREE.BoxGeometry(0.22, 0.14, 0.22), dark, 0, -0.68, 0, PM.armR);
+  PM.legL = new THREE.Group(); PM.legL.position.set(-0.16, 0.78, 0); g.add(PM.legL); add(new THREE.BoxGeometry(0.24, 0.7, 0.26), white, 0, -0.35, 0, PM.legL); add(new THREE.BoxGeometry(0.28, 0.16, 0.36), dark, 0, -0.72, 0.04, PM.legL);
+  PM.legR = new THREE.Group(); PM.legR.position.set(0.16, 0.78, 0); g.add(PM.legR); add(new THREE.BoxGeometry(0.24, 0.7, 0.26), white, 0, -0.35, 0, PM.legR); add(new THREE.BoxGeometry(0.28, 0.16, 0.36), dark, 0, -0.72, 0.04, PM.legR);
+  PM.flames = [-0.15, 0.15].map(x => { const f = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.8, 6), new THREE.MeshBasicMaterial({ color: 0xffb050, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false })); f.rotation.x = Math.PI; f.position.set(x, 0.55, -0.4); f.visible = false; g.add(f); return f; });
+  PM.group = g; scene.add(g); return g;
+}
+buildPlayerModel();
+// Begleitdrohne (Modell)
+const DR = { g: new THREE.Group(), pos: new THREE.Vector3(), target: null, t: 0, beam: null };
+{
+  const b = new THREE.Mesh(new THREE.IcosahedronGeometry(0.24, 0), new THREE.MeshLambertMaterial({ color: 0xaab2c8 })); b.castShadow = true; DR.g.add(b);
+  const e = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), new THREE.MeshBasicMaterial({ color: 0x7cf })); e.position.set(0, 0, 0.2); DR.g.add(e);
+  const r = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.03, 4, 14), new THREE.MeshBasicMaterial({ color: 0xffb347 })); r.rotation.x = Math.PI / 2; DR.g.add(r); DR.ring = r;
+  DR.beam = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 0, 1)]), new THREE.LineBasicMaterial({ color: 0x7cf, transparent: true, opacity: 0.8 })); DR.beam.frustumCulled = false; DR.beam.visible = false; scene.add(DR.beam);
+  DR.g.visible = false; scene.add(DR.g);
+}
+
+// --- Eingabe ---
+function requestLock() {
+  if (UIS.noLock) return;
+  try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(lockFailed); } catch (e) { lockFailed(); }
+}
+function lockFailed() { if (!UIS.everLocked) { UIS.noLock = true; UIS.paused = false; } else if (UIS.playing && !UIS.win) UIS.paused = true; syncOverlays(); }
+document.addEventListener('pointerlockchange', () => {
+  UIS.locked = document.pointerLockElement === canvas;
+  if (UIS.locked) { UIS.everLocked = true; UIS.paused = false; } else if (UIS.playing && !UIS.win && !UIS.noLock && !(G.launched && false)) UIS.paused = true;
+  syncOverlays();
+});
+document.addEventListener('pointerlockerror', lockFailed);
+function syncOverlays() { $('pause').classList.toggle('hidden', !(UIS.playing && UIS.paused && !UIS.win)); }
+function actionsAllowed() { return UIS.playing && !UIS.paused && !UIS.win && !LAUNCH.active && P.ko <= 0; }
+window.addEventListener('keydown', e => {
+  if (e.code === 'Tab' || e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
+  if (e.repeat) { keys[e.code] = true; return; }
+  keys[e.code] = true; press[e.code] = true;
+  if (e.code === 'Escape') {
+    if (UIS.win) closeWindow();
+    else if (!$('map').classList.contains('hidden')) toggleMap();
+    else if (UIS.playing && UIS.noLock) { UIS.paused = !UIS.paused; syncOverlays(); }
+  }
+});
+window.addEventListener('keyup', e => { keys[e.code] = false; });
+window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; MOUSE.l = false; });
+canvas.addEventListener('mousedown', e => {
+  if (!UIS.playing) return;
+  if (UIS.paused && !UIS.win && !UIS.noLock) { return; }
+  if (e.button === 0) MOUSE.l = true; else if (e.button === 2) MOUSE.rPress = true;
+  if (!UIS.locked && !UIS.noLock && !UIS.win) requestLock();
+});
+window.addEventListener('mouseup', e => { if (e.button === 0) MOUSE.l = false; });
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+window.addEventListener('mousemove', e => {
+  if (!UIS.playing || UIS.paused || UIS.win || LAUNCH.active) return;
+  if (!UIS.locked && !UIS.noLock) return;
+  if (Math.abs(e.movementX) > 300 || Math.abs(e.movementY) > 300) return; // Ausreißer beim Einrasten der Maus ignorieren
+  const s = 0.0024; P.yaw -= e.movementX * s; P.pitch = clamp(P.pitch + e.movementY * s, -0.55, 1.3);
+});
+window.addEventListener('wheel', e => { if (UIS.playing && !UIS.win) P.camWant = clamp(P.camWant + Math.sign(e.deltaY) * 0.6, 3, 11); }, { passive: true });
+window.addEventListener('resize', () => {
+  renderer.setSize(window.innerWidth, window.innerHeight, false); camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix();
+  const s = new THREE.Vector2(); renderer.getDrawingBufferSize(s); const u = s.y / (2 * Math.tan(camera.fov * Math.PI / 360)); pAdd.mat.uniforms.uScale.value = u; pNorm.mat.uniforms.uScale.value = u;
+});
+window.dispatchEvent(new Event('resize'));
+
+// --- Spieler-Update ---
+const fwd = new THREE.Vector3(), rgt = new THREE.Vector3(), viewDir = new THREE.Vector3();
+function updateViewVectors() {
+  fwd.set(-Math.sin(P.yaw), 0, -Math.cos(P.yaw)); rgt.set(Math.cos(P.yaw), 0, -Math.sin(P.yaw));
+  const cp = Math.cos(P.pitch); viewDir.set(fwd.x * cp, -Math.sin(P.pitch), fwd.z * cp);
+}
+function surfaceHeightAt(x, z) { return heightAt(x, z); }
+function updatePlayer(dt) {
+  updateViewVectors();
+  const can = actionsAllowed();
+  const mx = maxStamina();
+  if (P.ko > 0) { P.ko -= dt; if (P.ko <= 0) wakeUp(); P.vel.set(0, 0, 0); return; }
+  let ix = 0, iz = 0;
+  if (can) { if (keys.KeyW) iz += 1; if (keys.KeyS) iz -= 1; if (keys.KeyD) ix += 1; if (keys.KeyA) ix -= 1; }
+  const len = Math.hypot(ix, iz); if (len > 0) { ix /= len; iz /= len; }
+  const wx = fwd.x * iz + rgt.x * ix, wz = fwd.z * iz + rgt.z * ix;
+  const wantSprint = can && (keys.ShiftLeft || keys.ShiftRight) && len > 0;
+  const sprint = wantSprint && !P.exhausted && P.stamina > 0;
+  let spd = upgVal('speed') * (sprint ? CONFIG.player.sprint : 1);
+  if (P.inLava) spd *= 0.6; else if (P.inWater) spd *= 0.75;
+  if (MOUSE.l && can) spd *= 0.85;
+  if (sprint) { P.stamina -= dt; if (P.stamina <= 0) { P.stamina = 0; P.exhausted = true; } }
+  else { P.stamina = Math.min(mx, P.stamina + CONFIG.player.regen * dt * (len > 0 ? 0.55 : 1)); if (P.exhausted && P.stamina > mx * 0.3) P.exhausted = false; }
+  P.stamina = Math.min(P.stamina, mx);
+  const k = Math.min(1, (P.grounded ? 14 : 4) * dt);
+  P.vel.x += (wx * spd - P.vel.x) * k; P.vel.z += (wz * spd - P.vel.z) * k;
+  // Springen / Jetpack
+  const hasJet = G.lvl.jetpack > 0;
+  if (can && press.Space && P.grounded) { P.vel.y = CONFIG.player.jump; P.grounded = false; P.airT = 0; SFX.jump(); }
+  if (!P.grounded) P.airT += dt; else P.airT = 0;
+  P.jetting = false;
+  if (hasJet && can && keys.Space && !P.grounded && P.airT > 0.16 && P.fuel > 0) {
+    P.jetting = true; P.fuel = Math.max(0, P.fuel - dt); P.vel.y = Math.min(CONFIG.player.jetV, P.vel.y + 46 * dt);
+  } else if (P.grounded) P.fuel = Math.min(maxFuel(), P.fuel + maxFuel() / 3.2 * dt);
+  P.vel.y -= CONFIG.player.gravity * dt; if (P.vel.y < -40) P.vel.y = -40;
+  // Bewegung mit Hang-/Stufenprüfung
+  const g0 = heightAt(P.pos.x, P.pos.z);
+  const tryMove = (dx, dz) => {
+    if (dx === 0 && dz === 0) return false;
+    const nx = P.pos.x + dx, nz = P.pos.z + dz, g1 = heightAt(nx, nz), step = Math.hypot(dx, dz);
+    if (P.grounded) { if ((g1 - g0) / step > 1.45 && g1 - P.pos.y > 0.25) return false; }
+    if (g1 - P.pos.y > 0.75) return false;
+    P.pos.x = nx; P.pos.z = nz; return true;
+  };
+  const mdx = P.vel.x * dt, mdz = P.vel.z * dt;
+  if (!tryMove(mdx, mdz)) { if (!tryMove(mdx, 0)) P.vel.x *= 0.2; if (!tryMove(0, mdz)) P.vel.z *= 0.2; }
+  P.pos.x = clamp(P.pos.x, -HALF, HALF); P.pos.z = clamp(P.pos.z, -HALF, HALF);
+  for (const c of colliders) { const dx = P.pos.x - c.x, dz = P.pos.z - c.z, d = Math.hypot(dx, dz), m = c.r + 0.45; if (d < m && d > 0.0001) { P.pos.x = c.x + dx / d * m; P.pos.z = c.z + dz / d * m; } }
+  P.pos.y += P.vel.y * dt;
+  const gy = heightAt(P.pos.x, P.pos.z);
+  if (P.pos.y <= gy) { if (P.vel.y < -7 && !P.grounded) { SFX.land(); pNorm.burst(P.pos.x, gy + 0.2, P.pos.z, 8, 2, 0.5, 0.35, zoneDust(P.zone), 1); } P.pos.y = gy; P.vel.y = Math.max(0, P.vel.y); P.grounded = true; }
+  else if (P.pos.y - gy > 0.12 || P.vel.y > 0.5) P.grounded = false;
+  if (underCeiling(P.pos.x, P.pos.z)) { const cy = ceilY(P.pos.x, P.pos.z) - 2.4; if (P.pos.y > cy) { P.pos.y = cy; P.vel.y = Math.min(0, P.vel.y); } }
+  P.inLava = gy < LAVA_Y && P.zone === 2; P.inWater = gy < WATER_Y && P.zone === 3 && P.pos.y < WATER_Y + 0.5;
+  P.speedXZ = Math.hypot(P.vel.x, P.vel.z);
+  // Blickrichtung des Körpers
+  const aim = MOUSE.l && can;
+  if (aim) { const ty = Math.atan2(-viewDir.x, -viewDir.z); P.body = angLerp(P.body, ty + Math.PI, Math.min(1, 12 * dt)); }
+  else if (P.speedXZ > 0.4) { const ty = Math.atan2(P.vel.x, P.vel.z); P.body = angLerp(P.body, ty, Math.min(1, 10 * dt)); }
+  // Schritte
+  if (P.grounded && P.speedXZ > 1) { P.stepAcc += P.speedXZ * dt; if (P.stepAcc > 2.1) { P.stepAcc = 0; SFX.step(P.zone); if (Math.random() < 0.5) pNorm.emit(P.pos.x, P.pos.y + 0.1, P.pos.z, (Math.random() - 0.5) * 0.6, 0.5, (Math.random() - 0.5) * 0.6, 0.5, 0.25, zoneDust(P.zone), 0, 1, 1.5); } }
+  P.anim += P.speedXZ * dt * 0.95;
+  // Zone / Gefahr
+  const z = zoneOf(P.pos.x, P.pos.z);
+  if (z !== P.zone) { P.zone = z; onZoneChange(z); }
+  updateHazard(dt);
+  P.shockCd = Math.max(0, P.shockCd - dt); P.shake = Math.max(0, P.shake - dt * 2);
+  P.head.set(P.pos.x, P.pos.y + 1.6, P.pos.z);
+}
+function angLerp(a, b, t) { let d = ((b - a + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI; return a + d * t; }
+function zoneDust(z) { return ['#c8916a', '#ffffff', '#6a5048', '#7a8a4a', '#5a4a70'][z] || '#ccc'; }
+function animatePlayerModel(dt, t) {
+  const g = PM.group; g.position.copy(P.pos); g.rotation.y = P.body;
+  const sw = Math.sin(P.anim * 2.4) * Math.min(1, P.speedXZ / 3.5) * 0.85;
+  const air = !P.grounded;
+  PM.legL.rotation.x = air ? 0.5 : sw; PM.legR.rotation.x = air ? -0.3 : -sw;
+  PM.armL.rotation.x = air ? -0.8 : -sw * 0.8; PM.armR.rotation.x = air ? -0.8 : sw * 0.8;
+  if (MOUSE.l && actionsAllowed()) { PM.armR.rotation.x = -1.3 + Math.sin(t * 22) * 0.35; }
+  PM.torso.position.y = 1.15 + Math.sin(t * 2) * 0.01 + (P.grounded ? Math.abs(Math.sin(P.anim * 2.4)) * 0.03 * Math.min(1, P.speedXZ / 3) : 0);
+  g.rotation.x = P.ko > 0 ? -1.4 : 0;
+  // Rucksack-Füllstand
+  const f = packCount() / Math.max(1, packCap());
+  PM.pack.scale.set(1, 1 + f * 0.55, 1 + f * 0.7); PM.pack.position.y = 1.18 + f * 0.1;
+  PM.packGlowMat.color.setRGB(0.3 + f * 0.7, 0.35 + f * 0.35 - (f > 0.9 ? 0.2 : 0), 0.4 - f * 0.3);
+  PM.flames.forEach(fl => { fl.visible = P.jetting; if (P.jetting) fl.scale.set(1, 0.8 + Math.random() * 0.6, 1); });
+  if (P.jetting) { pAdd.emit(P.pos.x - Math.sin(P.body) * -0.35 + (Math.random() - 0.5) * 0.3, P.pos.y + 0.6, P.pos.z - Math.cos(P.body) * -0.35, (Math.random() - 0.5), -3, (Math.random() - 0.5), 0.35, 0.4, '#ffb050', 0, 0.5, 1); }
+  SFX.jet(P.jetting);
+}
+function onZoneChange(z) {
+  const Z = CONFIG.zones[z];
+  toast('Du betrittst: ' + Z.name, 'info');
+  if (Z.hazard && !(Z.req && G.lvl[Z.req] > 0)) { toast('Gefahr: ' + CONFIG.hazards[Z.hazard] + '! Du brauchst: ' + CONFIG.upg[Z.req].name, 'bad'); SFX.alarm(); }
+}
+function hazardTime() { return upgVal('resist'); }
+function updateHazard(dt) {
+  const Z = CONFIG.zones[P.zone];
+  const prot = !Z.hazard || (Z.req && G.lvl[Z.req] > 0);
+  if (!prot) { P.hazard += dt / hazardTime() * (P.inLava ? 2 : 1); P.hazardKind = Z.hazard; if (P.hazard > 0.4 && Math.random() < dt * 2) SFX.hazard(); }
+  else P.hazard = Math.max(0, P.hazard - dt / CONFIG.player.hazardRecover);
+  if (P.hazard >= 1 && P.ko <= 0) knockOut();
+}
+function knockOut() {
+  P.ko = 3.2; SFX.thud(); $('fade').style.opacity = 1; $('fade').textContent = 'Du wurdest ohnmächtig …';
+  const lost = Math.floor(packCount() * CONFIG.player.loss);
+  let left = lost; for (const r of RES) { const t = Math.min(G.pack[r], Math.ceil(lost * G.pack[r] / Math.max(1, packCount()))); const x = Math.min(t, left); G.pack[r] -= x; left -= x; }
+  for (const r of RES) { if (left <= 0) break; const x = Math.min(G.pack[r], left); G.pack[r] -= x; left -= x; }
+  MOUSE.l = false; P.lostOnKO = lost;
+}
+function wakeUp() {
+  P.pos.set(6, 0, 12); P.pos.y = heightAt(6, 12); P.vel.set(0, 0, 0); P.hazard = 0; P.fuel = maxFuel(); P.stamina = maxStamina(); P.zone = 0; P.yaw = Math.PI;
+  $('fade').style.opacity = 0; $('fade').textContent = '';
+  toast('Du bist im Lager aufgewacht. ' + (P.lostOnKO ? P.lostOnKO + ' Items aus dem Rucksack gingen verloren.' : ''), 'bad');
+}
+
+// --- Kamera ---
+const camTarget = new THREE.Vector3();
+function updateCamera(dt) {
+  if (LAUNCH.active) return updateLaunchCamera(dt);
+  const lt = camTarget.set(P.pos.x + rgt.x * 0.85, P.pos.y + 1.7, P.pos.z + rgt.z * 0.85);
+  let d = P.camWant;
+  for (let k = 0; k < 14; k++) {
+    const cx = lt.x - viewDir.x * d, cy = lt.y - viewDir.y * d, cz = lt.z - viewDir.z * d;
+    let ok = cy > heightAt(cx, cz) + 0.6;
+    if (ok && underCeiling(cx, cz) && cy > ceilY(cx, cz) - 0.8) ok = false;
+    if (ok || d < 1.0) break; d *= 0.86;
+  }
+  if (d < P.camDist) P.camDist = d; else P.camDist = Math.min(d, P.camDist + dt * 6);
+  camera.position.set(lt.x - viewDir.x * P.camDist, lt.y - viewDir.y * P.camDist, lt.z - viewDir.z * P.camDist);
+  const gh = heightAt(camera.position.x, camera.position.z) + 0.5; if (camera.position.y < gh) camera.position.y = gh;
+  if (underCeiling(camera.position.x, camera.position.z)) camera.position.y = Math.min(camera.position.y, ceilY(camera.position.x, camera.position.z) - 0.8);
+  if (P.shake > 0) { const s = P.shake * 0.25; camera.position.x += (Math.random() - 0.5) * s; camera.position.y += (Math.random() - 0.5) * s; camera.position.z += (Math.random() - 0.5) * s; }
+  camera.lookAt(camera.position.x + viewDir.x, camera.position.y + viewDir.y, camera.position.z + viewDir.z);
+  camera.fov = lerp(camera.fov, (P.zone === 4 ? 70 : 65) + (P.speedXZ > upgVal('speed') * 1.2 ? 4 : 0), Math.min(1, dt * 4)); camera.updateProjectionMatrix();
+}
+
+// ============================================================================
+// 10) Abbau (Raycast, Timing-Ring, Kombo)
+// ============================================================================
+const MN = { target: null, combo: 0, slowT: 0, ringT: 0, ringUsed: false, sparkT: 0, active: false, hintT: 0, popT: 0 };
+const meteorNodes = [];
+function allTargets() { return nodes.concat(meteorNodes); }
+const _o = new THREE.Vector3(), _c3 = new THREE.Vector3();
+function findTarget() {
+  const rng = CONFIG.player.range, o = camera.position; let best = null, bs = 1e9;
+  const list = allTargets();
+  for (let i = 0; i < list.length; i++) {
+    const n = list[i]; if (!n.alive) continue;
+    const dx = n.x - P.pos.x, dz = n.z - P.pos.z, dy = n.y - P.pos.y; const dp = Math.sqrt(dx * dx + dz * dz + dy * dy * 0.25);
+    if (dp > rng + n.rad) continue;
+    _c3.set(n.x - o.x, n.y + n.rad * 0.7 - o.y, n.z - o.z); const t = _c3.dot(viewDir); if (t < 0.5) continue;
+    const perp2 = _c3.lengthSq() - t * t, perp = Math.sqrt(Math.max(0, perp2));
+    const sc = perp / (n.rad * 1.6 + 0.35); if (sc < 1 && sc < bs) { bs = sc; best = n; }
+  }
+  if (!best) { // Zielhilfe: nahe Knoten in Blickrichtung des Spielers
+    for (let i = 0; i < list.length; i++) { const n = list[i]; if (!n.alive) continue; const dx = n.x - P.pos.x, dz = n.z - P.pos.z, d = Math.hypot(dx, dz); if (d > rng * 0.8 + n.rad || d < 0.01) continue; const dot = (dx * fwd.x + dz * fwd.z) / d; if (dot > 0.8 && 1 - dot < bs - 0.0) { bs = 1 - dot; best = n; } }
+  }
+  return best;
+}
+function nodeWorldPos(n, out) { return out.set(n.x, n.y + n.rad * 0.8, n.z); }
+function applyNodeVisual(n) { if (n.mesh && n.idx !== undefined && n.mesh.isInstancedMesh) setNodeMatrix(n); else if (n.obj) { const s = Math.max(0.001, n.anim); n.obj.scale.setScalar(s); } }
+const MI = CONFIG.mining;
+function updateMining(dt) {
+  const can = actionsAllowed();
+  MN.target = can ? findTarget() : null;
+  const t = MN.target, ringEl = $('ring'), tg = $('tgt');
+  const mining = can && MOUSE.l && t && packCount() < packCap();
+  if (can && MOUSE.l && t && packCount() >= packCap()) { MN.hintT -= dt; if (MN.hintT <= 0) { MN.hintT = 1.5; setHint('Rucksack voll – zur Basis!', 1.4); SFX.deny(); } }
+  MN.slowT = Math.max(0, MN.slowT - dt);
+  if (mining) {
+    if (MN.lastNode !== t) { MN.lastNode = t; }
+    MN.active = true;
+    const slow = MN.slowT > 0 ? MI.missSlow : 1;
+    const dps = MI.dps * upgVal('dps') * slow;
+    t.hp -= dps * dt; t.touched = true;
+    MN.ringT += dt; if (MN.ringT >= MI.ring) { MN.ringT -= MI.ring; MN.ringUsed = false; }
+    MN.sparkT -= dt;
+    if (MN.sparkT <= 0) { MN.sparkT = 0.26; SFX.mine(t.res); const cc = CONFIG.res[t.res].color; pAdd.burst(t.x, t.y + t.rad * 0.7, t.z, 5, 3.2, 0.4, 0.28, cc, 12); t.shake = 0.18; }
+    if (press.rmb) { /* wird unten ausgewertet */ }
+    if (t.hp <= 0) { completeNode(t); MN.ringT = 0; }
+  } else { MN.active = false; if (!MOUSE.l) MN.ringT = 0; }
+  // RMB: Timing-Treffer
+  if (MOUSE.rPress) {
+    MOUSE.rPress = false;
+    if (mining && MN.ringT > 0.05 && !MN.ringUsed && MN.ringT < MI.ring) {
+      MN.ringUsed = true; const dtm = Math.abs(MN.ringT - 0.72);
+      if (dtm <= MI.window) perfectHit(t); else missHit();
+    }
+  }
+  // Ring-Darstellung
+  const showRing = mining && !MN.ringUsed && MN.ringT < 0.95;
+  if (showRing) { const tt = MN.ringT / 0.72, r = lerp(112, 31, tt); ringEl.style.width = ringEl.style.height = Math.max(4, r * 2) + 'px'; ringEl.style.opacity = Math.min(1, MN.ringT * 8); const near = Math.abs(MN.ringT - 0.72) <= MI.window; ringEl.style.borderColor = near ? '#7bff9a' : '#7cc8ff'; ringEl.style.boxShadow = near ? '0 0 18px #7bff9a' : '0 0 10px #7cc8ff'; }
+  else ringEl.style.opacity = 0;
+  tg.style.opacity = mining ? 0.9 : 0;
+  // Ziel-Anzeige
+  const te = $('target');
+  if (t && can) { te.style.opacity = 1; $('tname').textContent = CONFIG.res[t.res].name + (t.rich ? ' (reich)' : ''); $('thp').style.width = Math.max(0, t.hp / t.max * 100) + '%'; $('thp').style.background = CONFIG.res[t.res].color; }
+  else te.style.opacity = 0;
+  // Kombo-Anzeige
+  const ce = $('combo'); if (MN.combo > 1) { ce.style.opacity = 1; ce.textContent = 'Kombo ×' + MN.combo; } else ce.style.opacity = 0;
+  // Zielmarkierung (Ring am Boden)
+  markTarget(t);
+}
+const markMesh = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.1, 24), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false, fog: false }));
+markMesh.rotation.x = -Math.PI / 2; markMesh.visible = false; scene.add(markMesh);
+function markTarget(t) { if (!t) { markMesh.visible = false; return; } markMesh.visible = true; markMesh.position.set(t.x, t.y + 0.15, t.z); const s = t.rad * 1.3 * (1 + Math.sin(performance.now() * 0.008) * 0.06); markMesh.scale.set(s, s, s); markMesh.material.color.set(CONFIG.res[t.res].color); }
+function perfectHit(t) {
+  MN.combo = Math.min(MI.comboMax + 3, MN.combo + 1); G.stats.perfect++; G.stats.maxCombo = Math.max(G.stats.maxCombo, MN.combo);
+  t.perfect = true; t.hp -= MI.perfectBoost * t.max; SFX.perfect(MN.combo);
+  floatWorld(t.x, t.y + t.rad * 1.4, t.z, 'PERFEKT!' + (MN.combo > 1 ? ' ×' + MN.combo : ''), '#7bff9a', 1.3);
+  pAdd.burst(t.x, t.y + t.rad * 0.8, t.z, 22, 6, 0.6, 0.32, '#9bffb0', 6);
+  const ce = $('combo'); ce.style.transform = 'translateX(-50%) scale(1.35)'; setTimeout(() => { ce.style.transform = 'translateX(-50%) scale(1)'; }, 130);
+  flashEl('#7bff9a', 0.12);
+}
+function missHit() { MN.combo = 0; MN.slowT = MI.missTime; SFX.miss(); floatWorld(P.pos.x, P.pos.y + 2.4, P.pos.z, 'Daneben …', '#ff8a8a', 0.9); }
+function completeNode(n) {
+  const R = CONFIG.res[n.res]; let mult = n.perfect ? Math.min(MI.comboMax, MI.perfectMult + MI.comboAdd * Math.max(0, MN.combo - 1)) : 1;
+  if (R.night && ENV.night > 0.5) mult *= MI.night;
+  let y = Math.max(1, Math.round(R.node.yield * (n.rich ? CONFIG.tower.richMult : 1) * mult));
+  giveToPack(n.res, y, n.x, n.y + n.rad * 1.2, n.z, mult > 1);
+  SFX.done(n.res); pAdd.burst(n.x, n.y + n.rad * 0.6, n.z, 14, 4, 0.6, 0.3, R.color, 8);
+  n.perfect = false; n.alive = false; n.touched = false;
+  if (n.meteor) { G.stats.meteors++; removeMeteorNode(n); return; }
+  n.timer = R.node.regrow; n.state = 'shrink';
+}
+function giveToPack(res, y, x, yy, z, bonus) {
+  const free = packCap() - packCount(), got = Math.min(y, free);
+  if (got > 0) { G.pack[res] += got; G.stats.mined += got; if (discover(res)) toast('Neu entdeckt: ' + CONFIG.res[res].name, 'good'); }
+  const R = CONFIG.res[res];
+  floatWorld(x, yy, z, '+' + got + ' ' + R.name + (bonus ? ' ★' : ''), R.color, 1.2);
+  if (got < y) setHint('Rucksack voll – zur Basis!', 1.6);
+  return got;
+}
+function updateNodes(dt) {
+  for (const n of nodes) {
+    if (n.state === 'shrink') { n.anim -= dt * 3; if (n.anim <= 0) { n.anim = 0; n.state = 'wait'; } setNodeMatrix(n); }
+    else if (n.state === 'wait') { n.timer -= dt; if (n.timer <= 0) { n.state = 'grow'; n.hp = n.max; } }
+    else if (n.state === 'grow') { n.anim += dt * 0.5; if (n.anim >= 1) { n.anim = 1; n.state = null; n.alive = true; } setNodeMatrix(n); }
+    else if (n.shake > 0) { n.shake -= dt; }
+  }
+  // Knoten, die abgebaut wurden, während sie noch "alive=false & state shrink" sind
+}
+
+// ============================================================================
+// 11) Maschinen (Modelle + Animation), Produktion
+// ============================================================================
+const rateAcc = {}, RATES = {}; let rateT = 0;
+const hudShown = {};   // angezeigte (hochzählende) Werte
+function buildMachineModel(type) {
+  const g = new THREE.Group(), o = { g, type, drones: [], smokeAcc: 0, spinners: [], pulse: [] };
+  const L = [];
+  const dyn = (geo, mat, x, y, z, parent) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; (parent || g).add(m); return m; };
+  switch (type) {
+    case 'bohrer': {
+      B(L, new THREE.BoxGeometry(3.4, 0.5, 3.4), '#4c5266', [0, 0.35, 0]); B(L, new THREE.BoxGeometry(1.5, 2.6, 1.5), '#8a91a8', [0, 1.9, 0]); B(L, new THREE.BoxGeometry(1.8, 0.3, 1.8), '#ffb347', [0, 3.3, 0]);
+      B(L, new THREE.CylinderGeometry(0.28, 0.34, 2.4, 6), '#555', [1.2, 1.7, 0.9]);
+      o.drill = dyn(new THREE.ConeGeometry(0.5, 2.2, 7), new THREE.MeshLambertMaterial({ color: 0xc9ced8 }), 0, -0.2, 0); o.drill.rotation.x = Math.PI; o.drill.position.y = 0.2;
+      o.drill2 = dyn(new THREE.TorusGeometry(0.42, 0.07, 4, 8), new THREE.MeshLambertMaterial({ color: 0xffb347 }), 0, 0.4, 0, o.drill); o.drill2.rotation.x = Math.PI / 2; o.chim = [1.2, 3.1, 0.9]; break; }
+    case 'farm': {
+      B(L, new THREE.BoxGeometry(3.6, 0.4, 3.6), '#4a3c2c', [0, 0.25, 0]); for (let i = 0; i < 3; i++) B(L, new THREE.BoxGeometry(3, 0.35, 0.8), '#6a5238', [0, 0.6, -1.1 + i * 1.1]);
+      o.plants = new THREE.Group(); g.add(o.plants);
+      for (let i = 0; i < 9; i++) { const pl = new THREE.Group(); pl.position.set(-1.1 + (i % 3) * 1.1, 0.8, -1.1 + Math.floor(i / 3) * 1.1); const st = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.08, 0.8, 5), new THREE.MeshLambertMaterial({ color: 0x4aa636 })); st.position.y = 0.4; pl.add(st); const bl = new THREE.Mesh(new THREE.SphereGeometry(0.26, 8, 6), new THREE.MeshBasicMaterial({ color: 0xc8ff7a })); bl.position.y = 0.9; pl.add(bl); o.plants.add(pl); }
+      break; }
+    case 'raff': {
+      B(L, new THREE.BoxGeometry(3.4, 0.5, 3.4), '#4c4a52', [0, 0.35, 0]); B(L, new THREE.CylinderGeometry(1.3, 1.5, 2.8, 10), '#7a4a3a', [0, 1.9, 0]); B(L, new THREE.CylinderGeometry(0.4, 0.5, 3.6, 7), '#44444c', [0.9, 4.2, 0.4]); B(L, new THREE.BoxGeometry(1.2, 0.5, 1.2), '#8a8f9c', [-1.6, 0.85, 1.2]);
+      o.glow = dyn(new THREE.TorusGeometry(1.35, 0.12, 6, 14), new THREE.MeshBasicMaterial({ color: 0xff7a2a }), 0, 2.2, 0); o.glow.rotation.x = Math.PI / 2;
+      o.gear = dyn(new THREE.TorusGeometry(0.5, 0.15, 5, 8), new THREE.MeshLambertMaterial({ color: 0xaab }), -1.6, 1.6, 1.2); o.chim = [0.9, 6.1, 0.4]; break; }
+    case 'hangar': {
+      B(L, new THREE.CylinderGeometry(3.5, 3.8, 0.4, 16), '#4f566a', [0, 0.3, 0]); B(L, new THREE.SphereGeometry(1.8, 12, 6, 0, 6.283, 0, 1.45), '#9bb0d0', [0, 0.5, 0], [0, 0, 0], [1, 0.8, 1]); B(L, new THREE.CylinderGeometry(0.1, 0.1, 3.6, 5), '#99a', [1.9, 2, -1.8]);
+      for (let i = 0; i < 6; i++) { const d = new THREE.Mesh(new THREE.OctahedronGeometry(0.32, 0), new THREE.MeshLambertMaterial({ color: 0xffd36b, emissive: 0x553300 })); d.castShadow = true; d.scale.set(1, 0.5, 1); g.add(d); o.drones.push({ m: d, ph: i * 1.7, st: 0, t: Math.random() * 6, from: new THREE.Vector3(), to: new THREE.Vector3() }); }
+      break; }
+    case 'solar': {
+      B(L, new THREE.CylinderGeometry(0.25, 0.35, 2, 6), '#667', [0, 1.1, 0]); B(L, new THREE.BoxGeometry(3.4, 0.3, 3.4), '#3e4458', [0, 0.2, 0]);
+      o.panels = new THREE.Group(); o.panels.position.y = 2.2; g.add(o.panels); o.panelList = [];
+      for (let i = 0; i < 6; i++) { const p = dyn(new THREE.BoxGeometry(1.5, 0.08, 1.9), new THREE.MeshLambertMaterial({ color: 0x25448c, emissive: 0x112a66, emissiveIntensity: 0.6 }), ((i % 3) - 1) * 1.55, 0.05 * (i % 3), (Math.floor(i / 3) - 0.5) * 2.1, o.panels); p.rotation.x = -0.5; o.panelList.push(p); }
+      break; }
+    case 'reaktor': {
+      B(L, new THREE.CylinderGeometry(2.2, 2.6, 0.8, 10), '#4a4f62', [0, 0.4, 0]); B(L, new THREE.CylinderGeometry(0.6, 0.6, 3, 8), '#6a7088', [0, 2.2, 0]);
+      o.core = dyn(new THREE.SphereGeometry(0.95, 14, 10), new THREE.MeshBasicMaterial({ color: 0x9bf0ff }), 0, 3.4, 0);
+      o.r1 = dyn(new THREE.TorusGeometry(1.5, 0.1, 6, 24), new THREE.MeshBasicMaterial({ color: 0x5ad0ff }), 0, 3.4, 0); o.r2 = dyn(new THREE.TorusGeometry(1.9, 0.08, 6, 24), new THREE.MeshBasicMaterial({ color: 0xaa80ff }), 0, 3.4, 0); break; }
+  }
+  const body = new THREE.Mesh(gbake(L), matLit); body.castShadow = true; g.add(body);
+  return o;
+}
+function refreshPad(i) {
+  const p = PAD[i], m = G.machines[i];
+  if (p.mach && (!m || p.type !== m.type)) { scene.remove(p.mach.g); p.mach = null; }
+  if (m && !p.mach) { p.mach = buildMachineModel(m.type); p.mach.g.position.set(p.x, p.y, p.z); scene.add(p.mach.g); addPadCollider(i); }
+  p.type = m ? m.type : null; p.level = m ? m.level : 0; p.mark.visible = !m; p.base.visible = !!m;
+  if (p.label && p.mach) { p.mach.g.remove(p.label); p.label.material.map.dispose(); p.label.material.dispose(); p.label = null; }
+  if (m) { p.label = labelSprite(CONFIG.mach[m.type].name + ' · St. ' + m.level, '#c8d2ee'); p.label.position.set(0, m.type === 'raff' ? 8.2 : 5.6, 0); p.mach.g.add(p.label); const s = 1 + Math.min(0.5, m.level * 0.035); p.mach.g.scale.setScalar(s); }
+}
+const padColl = {};
+function addPadCollider(i) { if (!padColl[i]) { padColl[i] = true; addCollider(PAD[i].x, PAD[i].z, 2.4); } }
+function worldZoneTargets() { // Flugziele der Drohnen
+  const out = []; CONFIG.zones.forEach((z, i) => { if (i > 0 && zoneUnlocked(i)) out.push([z.dx * 160, z.dz * 160]); }); return out;
+}
+const smokeCol = new THREE.Color('#8a8a92');
+function animateMachines(dt, t) {
+  const eff = energyEff(G.machines);
+  for (const p of PAD) {
+    const m = G.machines[p.i], o = p.mach; if (!m || !o) { if (!m) p.mark.material.opacity = 0.55 + Math.sin(t * 3 + p.i) * 0.35; continue; }
+    const L = m.level, sp = (1 + L * 0.55) * (0.15 + 0.85 * eff);
+    switch (m.type) {
+      case 'bohrer': o.drill.rotation.y += dt * sp * 3; o.drill.position.y = 0.2 + Math.sin(t * sp * 2) * 0.12; o.drill2.rotation.z += dt * 2; break;
+      case 'farm': o.plants.children.forEach((pl, k) => { pl.rotation.z = Math.sin(t * 1.2 + k) * 0.05 * (1 + L * 0.1); const s = 0.75 + Math.min(0.9, L * 0.06) + Math.sin(t * 2 + k) * 0.04; pl.scale.setScalar(s); }); break;
+      case 'raff': o.glow.material.color.setRGB(1, 0.35 + Math.sin(t * sp * 2) * 0.2 + 0.2, 0.1); o.gear.rotation.z += dt * sp * 1.5; break;
+      case 'solar': o.panelList.forEach((pn, k) => { pn.visible = k < Math.min(6, 2 + Math.floor(L / 2.2)); }); o.panels.rotation.y = Math.sin(t * 0.15) * 0.6; break;
+      case 'reaktor': o.core.scale.setScalar(1 + Math.sin(t * 4) * 0.08); o.r1.rotation.x += dt * 1.5; o.r1.rotation.y += dt * 0.7; o.r2.rotation.y += dt * 2; o.r2.rotation.z += dt; break;
+      case 'hangar': {
+        const tg = worldZoneTargets(), active = Math.min(6, 1 + Math.floor(L / 2.5));
+        o.drones.forEach((d, k) => {
+          d.m.visible = k < active; if (k >= active) return;
+          d.t += dt * (0.6 + eff * 0.5);
+          const cyc = 22 + k * 2, tt = d.t % cyc; const lg = d.m.parent ? d.m.parent : null;
+          if (!tg.length || tt < 4) { const a = t * 0.8 + d.ph; d.m.position.set(Math.cos(a) * 2.6, 1.4 + Math.sin(t * 2 + k) * 0.2, Math.sin(a) * 2.6); }
+          else {
+            const idx = Math.floor(d.t / cyc + k) % tg.length, T = tg[idx]; const lx = T[0] - p.x + (k - 3) * 6, lz = T[1] - p.z + (k % 2 ? 10 : -10);
+            let f; if (tt < 11) f = (tt - 4) / 7; else if (tt < 14) f = 1; else f = 1 - Math.min(1, (tt - 14) / 8);
+            const e = f * f * (3 - 2 * f); const sc = o.g.scale.x || 1;
+            d.m.position.set(lx / sc * e + Math.cos(t + k) * 2.6 * (1 - e), 1.4 + Math.sin(e * Math.PI) * 14 + 2 * e, lz / sc * e + Math.sin(t + k) * 2.6 * (1 - e));
+            if (e > 0.98 && Math.random() < dt * 4) pAdd.emit(p.x + d.m.position.x * sc, p.y + d.m.position.y * sc, p.z + d.m.position.z * sc, 0, 0.3, 0, 0.6, 0.3, '#ffd36b', 0, 0, 1);
+          }
+          d.m.rotation.y += dt * 4;
+        }); break; }
+    }
+    if (o.chim && eff > 0.05) { o.smokeAcc += dt * (0.6 + L * 0.35) * eff; while (o.smokeAcc > 1) { o.smokeAcc -= 1; const sc = o.g.scale.x; pNorm.emit(p.x + o.chim[0] * sc, p.y + o.chim[1] * sc, p.z + o.chim[2] * sc, (Math.random() - 0.5) * 0.3, 1.3 + Math.random() * 0.5, (Math.random() - 0.5) * 0.3, 2.4, 0.9, smokeCol, 0, 0.3, 2.5); } }
+  }
+}
+// Produktion
+function productionStep(dt) {
+  const acc = {}; produceTick(G.machines, resZoneOk, G.store, dt, acc);
+  for (const r in acc) { rateAcc[r] = (rateAcc[r] || 0) + acc[r]; if (acc[r] > 0 && discover(r)) toast('Neu entdeckt: ' + CONFIG.res[r].name, 'good'); }
+  rateT += dt; if (rateT >= 1) { for (const r of RES) RATES[r] = (RATES[r] || 0) * 0.5 + 0.5 * ((rateAcc[r] || 0) / rateT); for (const r in rateAcc) rateAcc[r] = 0; rateT = 0; }
+}
+function setAlloyAuto() { for (const m of G.machines) if (m && m.type === 'raff' && m.alloy === undefined) m.alloy = false; }
+function offlineAdvance(sec) {
+  const before = { ...G.store }; const n = Math.min(3600, Math.floor(sec)); const acc = {};
+  const st = Math.max(1, Math.ceil(n / 3600 * 1));
+  for (let i = 0; i < n; i += st) produceTick(G.machines, resZoneOk, G.store, st, acc);
+  const diff = {}; for (const r of RES) { const d = G.store[r] - before[r]; if (Math.abs(d) >= 0.5) diff[r] = d; }
+  return { sec: n, diff, acc };
+}
+
+// ============================================================================
+// 12) Lager, Fenster (Stationen, Bauplätze, Raketenrampe …)
+// ============================================================================
+const flyers = [];
+function openPad(i) { openWindow('pad', i); }
+function depositAll() {
+  const n = packCount(); if (n <= 0) { toast('Der Rucksack ist leer.', 'info'); SFX.deny(); return; }
+  const lx = BASE.lager[0], lz = BASE.lager[1], ly = heightAt(lx, lz) + 2.6; let k = 0;
+  for (const r of RES) {
+    const c = G.pack[r]; if (c <= 0) continue; const cnt = Math.min(10, Math.ceil(c / 3));
+    for (let i = 0; i < cnt; i++) {
+      const life = 0.55 + Math.random() * 0.35, fx = P.pos.x, fy = P.pos.y + 1.3, fz = P.pos.z;
+      pAdd.emit(fx, fy, fz, (lx - fx) / life, (ly - fy) / life + 2, (lz - fz) / life, life, 0.55, CONFIG.res[r].color, 0, 0, 0);
+      setTimeout(() => SFX.deposit(k++), 40 + i * 45);
+    }
+    G.store[r] += c; G.pack[r] = 0; discover(r); bump(r);
+  }
+  G.stats.deposits++; SFX.whoosh(); toast(n + ' Items ins Lager geliefert.', 'good');
+  pAdd.burst(lx, ly, lz, 20, 5, 0.8, 0.3, '#ffe9a0', 4);
+}
+function bump(r) { const e = document.querySelector('#res .row[data-r="' + r + '"]'); if (e) { e.classList.add('bump'); setTimeout(() => e.classList.remove('bump'), 700); } }
+
+const costSpan = (r, n) => '<span class="' + ((G.store[r] || 0) >= n ? 'ok' : 'no') + '" data-r="' + r + '" data-n="' + n + '">' + CONFIG.res[r].name + ' ' + fmt(G.store[r] || 0) + ' / ' + fmt(n) + '</span>';
+const costsHTML = c => '<div class="costs">' + Object.keys(c).map(r => costSpan(r, c[r])).join('') + '</div>';
+const buyBtn = (act, data, cost, label, extra) => '<button class="btn pri' + (canPay(G.store, cost) ? '' : ' dis') + '" data-act="' + act + '" ' + data + ' data-cost=\'' + JSON.stringify(cost) + '\'' + (extra || '') + '>' + label + '</button>';
+
+function openWindow(kind, arg) {
+  if (UIS.win && UIS.win !== kind) { /* anderes Fenster ersetzen */ }
+  UIS.win = kind; UIS.winArg = arg; MOUSE.l = false;
+  try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) { /* ignorieren */ }
+  UIS.paused = false; syncOverlays(); renderWindow(); $('win').classList.remove('hidden'); SFX.click();
+}
+function closeWindow() {
+  if (!UIS.win) return;
+  const k = UIS.win; UIS.win = null; $('win').classList.add('hidden'); SFX.click();
+  if (k === 'intro') { G.introSeen = true; saveGame(); }
+  if (UIS.queue.length) { const q = UIS.queue.shift(); openWindow(q[0], q[1]); return; }
+  if (k === 'end') return;
+  UIS.lockGrace = 0.5; requestLock();
+}
+function queueWindow(kind, arg) { if (UIS.win) UIS.queue.push([kind, arg]); else openWindow(kind, arg); }
+function renderWindow() {
+  const kind = UIS.win, el = $('wincard'); if (!kind) return;
+  let h = '';
+  const head = (t, s) => '<span class="xbtn" data-act="close" title="Schließen (E / Esc)">×</span><h2>' + t + '</h2>' + (s ? '<div class="sub">' + s + '</div>' : '');
+  switch (kind) {
+    case 'intro': h = introHTML(); break;
+    case 'help': h = '<span class="xbtn" data-act="close">×</span><h2>Steuerung</h2>' + controlsHTML() + '<button class="btn pri" data-act="close">Zurück</button>'; break;
+    case 'werk': h = head('Werkbank', 'Verbessere deine Ausrüstung.') + '<div class="grid">' + Object.keys(CONFIG.upg).filter(id => CONFIG.upg[id].station === 'werk').map(upgItemHTML).join('') + '</div>'; break;
+    case 'labor': h = head('Anzug-Labor', 'Schutz für die Gefahrenzonen jenseits des Kraters.') + '<div class="grid">' + Object.keys(CONFIG.upg).filter(id => CONFIG.upg[id].station === 'labor').map(upgItemHTML).join('') + '</div>'; break;
+    case 'rampe': h = head('Raketenrampe', 'Repariere die Rakete Teil für Teil.') + rampeHTML(); break;
+    case 'tower': h = head('Signalturm', 'Ein Funkturm, der reiche Vorkommen aufspürt.') + towerHTML(); break;
+    case 'pad': h = padHTML(UIS.winArg); break;
+    case 'offline': h = offlineHTML(UIS.winArg); break;
+    case 'confirmNew': h = '<h2>Neues Spiel?</h2><p>Dein gesamter Fortschritt (Lager, Maschinen, Upgrades, Rakete) wird gelöscht. Das lässt sich nicht rückgängig machen.</p><button class="btn" data-act="close">Abbrechen</button><button class="btn pri" data-act="doNew">Ja, neu beginnen</button>'; break;
+    case 'end': h = endHTML(); break;
+  }
+  el.innerHTML = h;
+}
+function refreshWindow() {
+  const kind = UIS.win; if (!kind || kind === 'intro' || kind === 'help' || kind === 'confirmNew' || kind === 'end' || kind === 'offline') return;
+  document.querySelectorAll('#wincard .costs span[data-r]').forEach(s => { const r = s.dataset.r, n = +s.dataset.n, have = G.store[r] || 0; const t = CONFIG.res[r].name + ' ' + fmt(have) + ' / ' + fmt(n); if (s.textContent !== t) s.textContent = t; s.className = have >= n ? 'ok' : 'no'; });
+  document.querySelectorAll('#wincard button[data-cost]').forEach(b => { try { b.classList.toggle('dis', !canPay(G.store, JSON.parse(b.dataset.cost))); } catch (e) { /* ignorieren */ } });
+}
+function controlsHTML() {
+  return '<div class="keys"><kbd>W A S D</kbd><span>Laufen</span><kbd>Maus</kbd><span>Umschauen (Kamera um den Astronauten)</span><kbd>Leertaste</kbd><span>Springen · in der Luft gedrückt halten: Jetpack</span><kbd>Shift</kbd><span>Sprinten (Ausdauer)</span>'
+    + '<kbd>Linke Maustaste</kbd><span>Gedrückt halten: Rohstoff abbauen (Knoten im Fadenkreuz, ca. 4 m)</span><kbd>Rechte Maustaste</kbd><span>Timing-Treffer, wenn der Ring den Zielkreis trifft: „PERFEKT!“</span>'
+    + '<kbd>E</kbd><span>Stationen, Lager, Bauplätze benutzen</span><kbd>F</kbd><span>Schockpuls (nach dem Kauf)</span><kbd>M</kbd><span>Große Karte</span><kbd>Esc</kbd><span>Pause</span></div>';
+}
+function introHTML() {
+  return '<h1>GESTRANDET</h1><div class="sub">Absturz auf einem fremden Planeten</div>'
+    + '<p>Dein Raumschiff ist abgestürzt – schwer beschädigt, aber nicht verloren. Sammle Rohstoffe, baue eine automatische Basis auf, erschließe die gefährlichen Zonen rund um den Krater und repariere die Rakete in fünf Teilen. Dann nichts wie weg von hier!</p>'
+    + '<p class="sub">Tipp: Baue zuerst einen <b>Bohrer</b> auf einem leuchtenden Bauplatz. Maschinen arbeiten auch, wenn du weg bist. Nachts leuchten Kristalle und Pflanzen – dann geben sie doppelt so viel, aber die Krümler schleichen zum Lager!</p>'
+    + controlsHTML() + '<button class="btn pri" data-act="close" style="font-size:16px;padding:10px 28px">Los geht’s</button>';
+}
+function offlineHTML(d) {
+  const rows = Object.keys(d.diff).map(r => '<div class="stat" style="display:flex;justify-content:space-between;gap:30px;padding:3px 0;border-bottom:1px solid var(--line)"><span style="color:' + CONFIG.res[r].color + '">' + CONFIG.res[r].name + '</span><b>' + (d.diff[r] >= 0 ? '+' : '') + fmt(Math.abs(d.diff[r])) + '</b></div>').join('') || '<p class="sub">Deine Maschinen haben nichts produziert.</p>';
+  return '<h2>Während du weg warst…</h2><p class="sub">Deine Maschinen haben ' + fmtTime(d.sec) + ' lang gearbeitet' + (d.capped ? ' (maximal 1 Stunde wird angerechnet)' : '') + '.</p>' + rows + '<div style="margin-top:12px"><button class="btn pri" data-act="close">Weiter</button></div>';
+}
+function upgItemHTML(id) {
+  const U = CONFIG.upg[id], lv = G.lvl[id], max = U.costs.length, done = lv >= max;
+  let lock = ''; if (U.req) { for (const k in U.req) if (G.lvl[k] < U.req[k]) lock = 'Benötigt: ' + CONFIG.upg[k].name; }
+  const unitS = v => (U.unit === '×' ? '×' + v : U.unit ? v + ' ' + U.unit : '' + v);
+  let lvl = max === 1 ? (done ? 'Gekauft' : 'Nicht gekauft') : 'Stufe ' + lv + '/' + max + ' · ' + unitS(U.values[lv]) + (done ? '' : ' → ' + unitS(U.values[lv + 1]));
+  let body = '<div class="d">' + U.desc + '</div>';
+  if (done) body += '<div class="need" style="color:var(--good)">✓ ' + (max === 1 ? 'Freigeschaltet' : 'Maximale Stufe') + '</div>';
+  else if (lock) body += '<div class="need">🔒 ' + lock + '</div>' + costsHTML(U.costs[lv]);
+  else body += costsHTML(U.costs[lv]) + buyBtn('buyUpg', 'data-id="' + id + '"', U.costs[lv], max === 1 ? 'Kaufen' : 'Verbessern');
+  return '<div class="item' + (done ? ' done' : '') + (lock ? ' lock' : '') + '"><div class="t"><span>' + U.name + '</span><span class="lv">' + lvl + '</span></div>' + body + '</div>';
+}
+function rampeHTML() {
+  let h = '<div class="grid">';
+  CONFIG.rocket.forEach((p, i) => {
+    const done = G.parts > i, cur = G.parts === i;
+    h += '<div class="item' + (done ? ' done' : '') + (!done && !cur ? ' lock' : '') + '"><div class="t"><span>' + (i + 1) + '. ' + p.name + '</span><span class="lv">' + (done ? 'Eingebaut ✓' : cur ? 'Als Nächstes' : 'Gesperrt') + '</span></div><div class="d">' + p.desc + '</div>';
+    if (done) h += ''; else if (cur) h += costsHTML(p.cost) + buyBtn('buyPart', 'data-i="' + i + '"', p.cost, 'Einbauen'); else h += '<div class="need">🔒 Zuerst: ' + CONFIG.rocket[i - 1].name + '</div>';
+    h += '</div>';
+  });
+  const all = G.parts >= CONFIG.rocket.length;
+  h += '<div class="item' + (G.launchPaid ? ' done' : all ? '' : ' lock') + '"><div class="t"><span>Startsequenz</span><span class="lv">' + (G.launchPaid ? 'Bereit ✓' : all ? 'Letzter Schritt' : 'Gesperrt') + '</span></div><div class="d">Treibstoff und Startsystem vorbereiten. Danach hebt die Rakete ab.</div>';
+  if (G.launchPaid) h += '<button class="btn pri" data-act="startLaunch" style="font-size:17px;padding:12px 30px">🚀 START!</button>';
+  else if (all) h += costsHTML(CONFIG.launch.cost) + buyBtn('buyLaunch', '', CONFIG.launch.cost, 'Startsequenz vorbereiten'); else h += '<div class="need">🔒 Alle fünf Raketenteile einbauen</div>';
+  return h + '</div></div>';
+}
+function towerHTML() {
+  if (G.tower) return '<p style="color:var(--good)">✓ Der Signalturm ist aktiv. Reiche Vorkommen (' + '×' + CONFIG.tower.richMult + ' Ertrag) werden auf Karte und Kompass angezeigt.</p><button class="btn" data-act="close">Schließen</button>';
+  return '<p>Der Turm ist beim Absturz geknickt. Repariert zeigt er <b>reiche Vorkommen</b> mit höherem Ertrag auf Karte und Kompass an.</p>' + costsHTML(CONFIG.tower.cost) + buyBtn('buyTower', '', CONFIG.tower.cost, 'Reparieren');
+}
+function machineRatesText(type, L) {
+  const C = CONFIG.mach[type], k = machMul(type, L); const parts = [];
+  if (C.power) return 'Energie: +' + (C.supply * L).toFixed(1);
+  if (type === 'raff') { parts.push(CONFIG.res.erz.name + ' → ' + CONFIG.res.stahl.name + ': ' + (C.rate.stahl * k).toFixed(2) + '/s'); if (L >= C.alloyLevel) parts.push('Legierung: ' + (C.alloyRate * k).toFixed(2) + '/s'); else parts.push('Legierung ab Stufe ' + C.alloyLevel); return parts.join(' · '); }
+  if (type === 'hangar') { for (const r in C.rate) parts.push(CONFIG.res[r].name + (L >= C.unlock[r] ? ': ' + (C.rate[r] * k).toFixed(2) + '/s' + (resZoneOk(r) ? '' : ' (Zone gesperrt)') : ' ab Stufe ' + C.unlock[r])); return parts.join(' · '); }
+  for (const r in C.rate) parts.push(CONFIG.res[r].name + ': ' + (C.rate[r] * k).toFixed(2) + '/s'); return parts.join(' · ');
+}
+function padHTML(i) {
+  const m = G.machines[i]; let h = '<span class="xbtn" data-act="close">×</span>';
+  const eff = energyEff(G.machines);
+  const energyLine = '<div class="sub">Energie: ' + energySupply(G.machines).toFixed(1) + ' verfügbar / ' + energyDemand(G.machines).toFixed(1) + ' benötigt → Maschinen laufen mit <b style="color:' + (eff < 0.99 ? 'var(--bad)' : 'var(--good)') + '">' + Math.round(eff * 100) + '%</b></div>';
+  if (!m) {
+    h += '<h2>Bauplatz ' + (i + 1) + '</h2>' + energyLine + '<div class="grid">';
+    const counts = {}; G.machines.forEach(x => { if (x) counts[x.type] = (counts[x.type] || 0) + 1; });
+    for (const t in CONFIG.mach) {
+      const C = CONFIG.mach[t], full = (counts[t] || 0) >= C.maxCount;
+      h += '<div class="item' + (full ? ' lock' : '') + '"><div class="t"><span>' + C.name + '</span><span class="lv">' + (counts[t] || 0) + '/' + C.maxCount + ' gebaut</span></div><div class="d">' + C.desc + ' ' + machineRatesText(t, 1) + '</div>';
+      h += full ? '<div class="need">Maximale Anzahl erreicht</div>' : costsHTML(C.costs[0]) + buyBtn('build', 'data-pad="' + i + '" data-t="' + t + '"', C.costs[0], 'Bauen');
+      h += '</div>';
+    }
+    return h + '</div>';
+  }
+  const C = CONFIG.mach[m.type], max = m.level >= C.max;
+  h += '<h2>' + C.name + ' – Stufe ' + m.level + '/' + C.max + '</h2>' + energyLine + '<p>' + C.desc + '</p><div class="item"><div class="d">Jetzt: ' + machineRatesText(m.type, m.level) + (C.power ? '' : ' · Energiebedarf: ' + (C.en * m.level).toFixed(1)) + '</div>';
+  if (!max) h += '<div class="d">Nächste Stufe: ' + machineRatesText(m.type, m.level + 1) + (C.power ? '' : ' · Energiebedarf: ' + (C.en * (m.level + 1)).toFixed(1)) + '</div>' + costsHTML(C.costs[m.level]) + buyBtn('upMachine', 'data-pad="' + i + '"', C.costs[m.level], 'Verbessern auf Stufe ' + (m.level + 1));
+  else h += '<div class="need" style="color:var(--good)">✓ Maximale Stufe</div>';
+  h += '</div>';
+  if (m.type === 'raff') h += '<div class="item"><div class="t"><span>Modus</span><span class="lv">' + (m.level >= C.alloyLevel ? '' : 'Legierung ab Stufe ' + C.alloyLevel) + '</span></div><div class="d">Im Legierungsmodus wird zusätzlich 1 Glutgestein + 1 Stahlplatte zu Legierung verschmolzen (verbraucht Stahlplatten!).</div><button class="btn' + (m.alloy ? ' pri' : '') + (m.level >= C.alloyLevel ? '' : ' dis') + '" data-act="toggleAlloy" data-pad="' + i + '">Legierung: ' + (m.alloy ? 'AN' : 'AUS') + '</button></div>';
+  return h + '<div style="margin-top:8px"><button class="btn" data-act="close">Schließen</button></div>';
+}
+function endHTML() {
+  const s = G.stats;
+  return '<h1>Geschafft!</h1><div class="sub">Die Rakete hat den Planeten verlassen.</div><p>Du bist dem fremden Planeten entkommen – Gestrandet nicht länger.</p><div id="end">'
+    + '<div class="stat"><span>Spielzeit</span><b>' + fmtTime(G.playTime) + '</b></div><div class="stat"><span>Abgebaute Items</span><b>' + fmt(s.mined) + '</b></div><div class="stat"><span>Perfekte Treffer</span><b>' + fmt(s.perfect) + '</b></div><div class="stat"><span>Meteoriten eingesammelt</span><b>' + fmt(s.meteors) + '</b></div><div class="stat"><span>Beste Kombo</span><b>×' + s.maxCombo + '</b></div></div>'
+    + '<div style="margin-top:14px"><button class="btn pri" data-act="resume">Weiterspielen</button><button class="btn" data-act="newFromEnd">Neues Spiel</button></div>';
+}
+$('wincard').addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const act = b.dataset.act;
+  const need = () => { try { return JSON.parse(b.dataset.cost); } catch (er) { return {}; } };
+  const fail = () => { SFX.deny(); toast('Es fehlen Materialien.', 'bad'); };
+  switch (act) {
+    case 'close': closeWindow(); break;
+    case 'buyUpg': { const id = b.dataset.id, U = CONFIG.upg[id], c = U.costs[G.lvl[id]]; if (!c || !canPay(G.store, c)) return fail(); pay(G.store, c); G.lvl[id]++; purchaseFx(BASE[U.station === 'werk' ? 'werk' : 'labor']); onUpgraded(id); renderWindow(); saveGame(); break; }
+    case 'build': { const i = +b.dataset.pad, t = b.dataset.t, C = CONFIG.mach[t]; if (G.machines[i] || !canPay(G.store, C.costs[0])) return fail(); pay(G.store, C.costs[0]); G.machines[i] = { type: t, level: 1, alloy: false }; refreshPad(i); purchaseFx([PAD[i].x, PAD[i].z]); toast(C.name + ' gebaut!', 'good'); renderWindow(); saveGame(); break; }
+    case 'upMachine': { const i = +b.dataset.pad, m = G.machines[i], C = CONFIG.mach[m.type], c = C.costs[m.level]; if (!c || !canPay(G.store, c)) return fail(); pay(G.store, c); m.level++; refreshPad(i); purchaseFx([PAD[i].x, PAD[i].z]); toast(C.name + ' auf Stufe ' + m.level + '!', 'good'); renderWindow(); saveGame(); break; }
+    case 'toggleAlloy': { const m = G.machines[+b.dataset.pad]; if (m.level < CONFIG.mach.raff.alloyLevel) return fail(); m.alloy = !m.alloy; SFX.click(); renderWindow(); break; }
+    case 'buyPart': { const i = +b.dataset.i, p = CONFIG.rocket[i]; if (G.parts !== i || !canPay(G.store, p.cost)) return fail(); pay(G.store, p.cost); G.parts++; applyRocketParts(); purchaseFx(BASE.rocket, 12); toast(p.name + ' eingebaut!', 'good'); banner(p.name + ' repariert!', G.parts + ' von ' + CONFIG.rocket.length + ' Teilen', 3500); SFX.fanfare(); renderWindow(); saveGame(); break; }
+    case 'buyLaunch': { if (!canPay(G.store, CONFIG.launch.cost)) return fail(); pay(G.store, CONFIG.launch.cost); G.launchPaid = true; applyRocketParts(); purchaseFx(BASE.rocket, 12); toast('Startsequenz bereit!', 'good'); renderWindow(); saveGame(); break; }
+    case 'buyTower': { if (!canPay(G.store, CONFIG.tower.cost)) return fail(); pay(G.store, CONFIG.tower.cost); G.tower = true; applyTower(); purchaseFx(BASE.tower, 10); toast('Signalturm aktiv – reiche Vorkommen sind markiert.', 'good'); renderWindow(); saveGame(); break; }
+    case 'startLaunch': startLaunch(); break;
+    case 'doNew': noSave = true; lsDel(SAVE_KEY); location.reload(); break;
+    case 'resume': closeWindow(); break;
+    case 'newFromEnd': openWindow('confirmNew'); break;
+  }
+});
+function purchaseFx(pos, h) {
+  SFX.buy(); const y = heightAt(pos[0], pos[1]) + (h || 3);
+  pAdd.burst(pos[0], y, pos[1], 36, 7, 1.0, 0.4, '#ffe08a', 5); pAdd.burst(pos[0], y, pos[1], 16, 4, 1.0, 0.5, '#ffffff', 3);
+}
+function onUpgraded(id) {
+  const U = CONFIG.upg[id]; toast(U.name + (U.costs.length > 1 ? ' – Stufe ' + G.lvl[id] : ' freigeschaltet!'), 'good');
+  const zi = CONFIG.zones.findIndex(z => z.req === id); if (zi > 0) banner(CONFIG.zones[zi].name + ' freigeschaltet!', zi === 4 ? 'Der Eingang liegt auf einem hohen Plateau – du brauchst den Jetpack.' : 'Dort wachsen neue Rohstoffe.', 4500);
+  if (id === 'jetpack') { P.fuel = maxFuel(); toast('Halte die Leertaste in der Luft, um zu fliegen.', 'info'); }
+  if (id === 'cap' || id === 'tank') P.fuel = Math.min(P.fuel, maxFuel());
+  if (id === 'stamina') P.stamina = maxStamina();
+  if (id === 'drone') { DR.g.visible = true; DR.pos.copy(P.pos).add(new THREE.Vector3(0, 2, 0)); }
+}
+
+// ============================================================================
+// 13) Tag/Nacht & Umgebung je Zone
+// ============================================================================
+const ZENV = [
+  { top: '#6a4c9c', hor: '#f2a46a', fog: '#c98a60', fd: 0.0058, sun: '#ffe2bc', sunI: 0.95, hSky: '#d9a8b8', hGnd: '#7a5848', hI: 0.5 },
+  { top: '#5a8ed0', hor: '#dfeaf7', fog: '#d2e2f2', fd: 0.0075, sun: '#f2f8ff', sunI: 0.8, hSky: '#bcd4f0', hGnd: '#8a9cb8', hI: 0.55 },
+  { top: '#2a1410', hor: '#ff7a38', fog: '#7a2e1c', fd: 0.0095, sun: '#ff9a60', sunI: 0.85, hSky: '#e07a50', hGnd: '#4a2018', hI: 0.58 },
+  { top: '#2e4a2a', hor: '#a8d85a', fog: '#587a30', fd: 0.0135, sun: '#e8ffb0', sunI: 0.75, hSky: '#90c060', hGnd: '#2c4820', hI: 0.58 },
+  { top: '#07040c', hor: '#1a0f2a', fog: '#0a0612', fd: 0.017, sun: '#9a8aff', sunI: 0.1, hSky: '#5a4a90', hGnd: '#2a2048', hI: 0.55 }
+].map(z => ({ top: hex(z.top), hor: hex(z.hor), fog: hex(z.fog), fd: z.fd, sun: hex(z.sun), sunI: z.sunI, hSky: hex(z.hSky), hGnd: hex(z.hGnd), hI: z.hI }));
+const NIGHT = { top: hex('#050818'), hor: hex('#12204a'), fog: hex('#0c1534'), sun: hex('#9ab4ff'), hSky: hex('#34488c'), hGnd: hex('#10162a') };
+const TW = hex('#ff8a50');
+const eTop = new THREE.Color(), eHor = new THREE.Color(), eFog = new THREE.Color(), eSun = new THREE.Color(), eHs = new THREE.Color(), eHg = new THREE.Color();
+const sunDir = new THREE.Vector3();
+function updateEnv(dt) {
+  G.dayT = (G.dayT + dt / CONFIG.time.day) % 1;
+  const t = G.dayT, df = CONFIG.time.dayFrac;
+  const a = t < df ? Math.PI * (t / df) : Math.PI + Math.PI * ((t - df) / (1 - df));
+  sunDir.set(Math.cos(a) * 0.9, Math.sin(a), 0.35).normalize();
+  const elev = sunDir.y; ENV.sunElev = elev; ENV.night = 1 - sstep(-0.12, 0.2, elev); ENV.day = 1 - ENV.night;
+  const zw = zoneW(P.pos.x, P.pos.z); ENV.zw = zw;
+  eTop.setRGB(0, 0, 0); eHor.setRGB(0, 0, 0); eFog.setRGB(0, 0, 0); eSun.setRGB(0, 0, 0); eHs.setRGB(0, 0, 0); eHg.setRGB(0, 0, 0);
+  let fd = 0, sunI = 0, hI = 0;
+  for (let i = 0; i < 5; i++) { const w = zw[i], Z = ZENV[i]; if (w < 0.001) continue; eTop.r += Z.top.r * w; eTop.g += Z.top.g * w; eTop.b += Z.top.b * w; eHor.r += Z.hor.r * w; eHor.g += Z.hor.g * w; eHor.b += Z.hor.b * w; eFog.r += Z.fog.r * w; eFog.g += Z.fog.g * w; eFog.b += Z.fog.b * w; eSun.r += Z.sun.r * w; eSun.g += Z.sun.g * w; eSun.b += Z.sun.b * w; eHs.r += Z.hSky.r * w; eHs.g += Z.hSky.g * w; eHs.b += Z.hSky.b * w; eHg.r += Z.hGnd.r * w; eHg.g += Z.hGnd.g * w; eHg.b += Z.hGnd.b * w; fd += Z.fd * w; sunI += Z.sunI * w; hI += Z.hI * w; }
+  const cave = zw[4], n = ENV.night, dayI = sstep(-0.06, 0.28, elev), tw = Math.exp(-Math.pow((elev - 0.04) / 0.2, 2)) * (1 - cave);
+  const nT = cave > 0.5 ? 0.25 : 1; // in den Höhlen ist die Nacht kaum spürbar
+  const nn = n * (1 - cave * 0.8) * nT * 1;
+  eTop.lerp(NIGHT.top, nn); eHor.lerp(NIGHT.hor, nn); eFog.lerp(NIGHT.fog, nn * 0.9).lerp(TW, tw * 0.18 * (1 - nn)); eHor.lerp(TW, tw * 0.3); eHs.lerp(NIGHT.hSky, nn); eHg.lerp(NIGHT.hGnd, nn);
+  const sunCol = eSun.lerp(NIGHT.sun, nn);
+  skyMat.uniforms.top.value.copy(eTop); skyMat.uniforms.bot.value.copy(eFog);
+  scene.fog.color.copy(eFog); scene.fog.density = fd * (1 + n * 0.25); renderer.setClearColor(eFog);
+  hemi.color.copy(eHs); hemi.groundColor.copy(eHg); hemi.intensity = lerp(0.34 * (1 - cave) + 0.55 * cave, hI, dayI);
+  const useSun = elev > -0.05; const ld = useSun ? sunDir : _moon.copy(sunDir).multiplyScalar(-1);
+  sunL.color.copy(sunCol); sunL.intensity = lerp(0.34 * (1 - cave * 0.85), sunI * (0.25 + 0.75 * dayI), dayI);
+  sunL.position.set(P.pos.x + ld.x * 90, P.pos.y + Math.max(20, ld.y * 90), P.pos.z + ld.z * 90); sunL.target.position.copy(P.pos); sunL.target.updateMatrixWorld();
+  // Himmelskörper
+  skyMesh.position.copy(camera.position);
+  stars.position.copy(camera.position); starMat.opacity = Math.min(1, n * 1.3) * (1 - cave);
+  sunDisc.position.copy(camera.position).addScaledVector(sunDir, 430); sunDisc.lookAt(camera.position); sunDisc.visible = elev > -0.12 && cave < 0.5; sunDisc.material.color.copy(sunCol).lerp(hex('#fff4d0'), 0.5);
+  moonDisc.position.copy(camera.position).addScaledVector(sunDir, -430); moonDisc.lookAt(camera.position); moonDisc.visible = elev < 0.1 && cave < 0.5;
+  // Nachtleuchten
+  const glowN = NODE.eis && NODE.eis.mat; if (glowN) { NODE.eis.mat.emissiveIntensity = 0.12 + 0.95 * n; }
+  if (NODE.faser) NODE.faser.mat.emissiveIntensity = 0.5 * n; if (NODE.leere) NODE.leere.mat.emissiveIntensity = 0.55 + 0.45 * n + cave * 0.2;
+  if (NODE.spore) NODE.spore.mat.emissiveIntensity = 0.18 + 0.4 * n; if (NODE.glut) NODE.glut.mat.emissiveIntensity = 0.32 + 0.3 * n;
+  if (window.bulbMat) bulbMat.emissiveIntensity = 0.1 + 0.9 * n; if (window.mushMat) mushMat.emissiveIntensity = 0.12 + 0.5 * n;
+  lavaMat.color.setRGB(1, 0.32 + 0.1 * Math.sin(performance.now() * 0.002), 0.08);
+  // Scheinwerfer
+  const dark = Math.max(zw[4], n * 0.8);
+  const on = G.lvl.lampe > 0 && dark > 0.2;
+  lamp.intensity = on ? 5 : 0;
+  if (on) { lamp.position.set(P.pos.x + rgt.x * 0.3, P.pos.y + 1.9, P.pos.z + rgt.z * 0.3); lamp.target.position.set(lamp.position.x + viewDir.x * 24, lamp.position.y + viewDir.y * 24, lamp.position.z + viewDir.z * 24); lamp.target.updateMatrixWorld(); }
+  SFX.amb(n);
+}
+const _moon = new THREE.Vector3();
+// Boundary-Animation + Zonenpartikel
+let ambT = 0;
+function updateAmbient(dt, t) {
+  walls.forEach((tx, i) => { tx.offset.x += dt * 0.012 * (i % 2 ? 1 : -1); tx.offset.y = 0; });
+  ambT += dt; const z = P.zone; const rate = [8, 40, 22, 22, 12][z];
+  while (ambT > 1 / rate) {
+    ambT -= 1 / rate; const x = P.pos.x + (Math.random() - 0.5) * 60, zz = P.pos.z + (Math.random() - 0.5) * 60, gy = heightAt(x, zz);
+    switch (z) {
+      case 0: pNorm.emit(x, gy + 0.5 + Math.random() * 6, zz, 0.8, 0.1, 0.3, 5, 0.12, '#e0b894', 0, 0, 0); break;
+      case 1: pNorm.emit(x, P.pos.y + 14 + Math.random() * 4, zz, 0.6, -2.4, 0.2, 7, 0.1, '#ffffff', 0, 0, 0); break;
+      case 2: pAdd.emit(x, gy + 0.3, zz, (Math.random() - 0.5) * 0.6, 2.2 + Math.random() * 2, (Math.random() - 0.5) * 0.6, 4, 0.14, '#ff7a2a', 0, 0.1, 0); break;
+      case 3: pAdd.emit(x, Math.max(gy, WATER_Y) + 0.1, zz, 0, 1.6 + Math.random(), 0, 4.5, 0.2, '#b4f060', 0, 0, 0.5); break;
+      case 4: pAdd.emit(x, gy + 0.5 + Math.random() * 6, zz, (Math.random() - 0.5) * 0.3, 0.3, (Math.random() - 0.5) * 0.3, 5, 0.12, '#c07bff', 0, 0, 0); break;
+    }
+  }
+  // Lava-Glut-Funken am Rand, Giftblasen ringsum
+  if (Math.random() < dt * 1.5 && ENV.zw[2] > 0.3) { const a = Math.random() * 6.28, d = 6 + Math.random() * 25, x = P.pos.x + Math.cos(a) * d, zz = P.pos.z + Math.sin(a) * d; if (heightAt(x, zz) < LAVA_Y + 0.5) pAdd.emit(x, LAVA_Y + 0.2, zz, 0, 4, 0, 1.2, 0.3, '#ffa040', 8, 0, 0); }
+}
+
+// ============================================================================
+// 14) HUD, Toasts, Karte, Kompass
+// ============================================================================
+function toast(text, cls) {
+  const box = $('toasts'), d = document.createElement('div'); d.className = 'toast panel ' + (cls || ''); d.textContent = text; box.appendChild(d);
+  while (box.children.length > 5) box.removeChild(box.firstChild);
+  setTimeout(() => { d.style.transition = 'opacity .4s'; d.style.opacity = 0; setTimeout(() => d.remove(), 450); }, 4200);
+}
+let bannerTimer = 0;
+function banner(text, sub, ms) { const b = $('banner'); b.innerHTML = text + (sub ? '<small>' + sub + '</small>' : ''); b.style.opacity = 1; clearTimeout(bannerTimer); bannerTimer = setTimeout(() => { b.style.opacity = 0; }, ms || 3000); }
+let hintTimer = 0;
+function setHint(text, s) { const h = $('hint'); h.textContent = text; h.style.opacity = 1; clearTimeout(hintTimer); hintTimer = setTimeout(() => { h.style.opacity = 0; }, (s || 2) * 1000); }
+const floaters = [];
+function floatWorld(x, y, z, text, color, life) {
+  if (floaters.length > 14) { const f = floaters.shift(); f.el.remove(); }
+  const el = document.createElement('div'); el.className = 'fl'; el.textContent = text; el.style.color = color; $('floaters').appendChild(el);
+  floaters.push({ el, p: new THREE.Vector3(x, y, z), t: 0, life: life || 1.2 });
+}
+function flashEl(color, op) { const f = $('flash'); f.style.background = color; f.style.transition = 'none'; f.style.opacity = op; requestAnimationFrame(() => { f.style.transition = 'opacity .35s'; f.style.opacity = 0; }); }
+const _fp = new THREE.Vector3();
+function updateFloaters(dt) {
+  for (let i = floaters.length - 1; i >= 0; i--) {
+    const f = floaters[i]; f.t += dt; f.p.y += dt * 1.1; _fp.copy(f.p).project(camera);
+    if (f.t > f.life || _fp.z > 1) { f.el.remove(); floaters.splice(i, 1); continue; }
+    f.el.style.left = ((_fp.x * 0.5 + 0.5) * window.innerWidth) + 'px'; f.el.style.top = ((-_fp.y * 0.5 + 0.5) * window.innerHeight) + 'px'; f.el.style.opacity = Math.min(1, (f.life - f.t) * 2.5);
+  }
+}
+const resRows = {};
+function buildResPanel() {
+  const l = $('reslist'); l.innerHTML = '';
+  for (const r of RES) { const d = document.createElement('div'); d.className = 'row'; d.dataset.r = r; d.style.display = 'none'; d.innerHTML = '<span class="dot" style="background:' + CONFIG.res[r].color + ';color:' + CONFIG.res[r].color + '"></span><span class="nm">' + CONFIG.res[r].name + '</span><span class="v">0</span><span class="r"></span>'; l.appendChild(d); resRows[r] = { el: d, v: d.querySelector('.v'), r: d.querySelector('.r'), last: '', lastR: '' }; }
+}
+let hudT = 0;
+function updateHUD(dt) {
+  for (const r of RES) { const tgt = G.store[r], sh = hudShown[r] === undefined ? tgt : hudShown[r]; hudShown[r] = Math.abs(tgt - sh) < 0.6 ? tgt : sh + (tgt - sh) * Math.min(1, dt * 7); if (tgt > 0 || G.pack[r] > 0) discover(r); }
+  hudT -= dt; if (hudT > 0) { hudBars(); return; } hudT = 0.1;
+  for (const r of RES) {
+    const row = resRows[r]; const show = !!G.disc[r]; if (row.el.style.display !== (show ? 'flex' : 'none')) row.el.style.display = show ? 'flex' : 'none'; if (!show) continue;
+    const t = fmt(hudShown[r]); if (t !== row.last) { row.v.textContent = t; row.last = t; }
+    const rt = RATES[r] > 0.05 ? '+' + fmtRate(RATES[r]) + '/s' : ''; if (rt !== row.lastR) { row.r.textContent = rt; row.lastR = rt; }
+  }
+  const pc = packCount(), pcap = packCap(); $('packnum').textContent = pc + '/' + pcap; $('packnum').style.color = pc >= pcap ? 'var(--bad)' : ''; $('packbar').style.width = pc / pcap * 100 + '%'; $('packbar').style.background = pc >= pcap ? '#ff6b6b' : '#ffb347';
+  const any = G.machines.some(Boolean);
+  const en = $('energy'); en.classList.toggle('hidden', !any);
+  if (any) { const eff = energyEff(G.machines); en.innerHTML = '⚡ Energie ' + energySupply(G.machines).toFixed(1) + ' / ' + energyDemand(G.machines).toFixed(1) + '<br><span style="color:' + (eff < 0.99 ? 'var(--bad)' : 'var(--good)') + '">Maschinen: ' + Math.round(eff * 100) + '%</span>'; }
+  const night = ENV.night > 0.5; $('clock').textContent = (night ? '☾ Nacht' : '☀ Tag') + ' · ' + Math.floor(P.pos.x) + ' / ' + Math.floor(P.pos.z) + ' · ' + CONFIG.zones[P.zone].name;
+  hudBars(); updateObjective(); drawCompass(); drawMini();
+}
+function hudBars() {
+  $('bStam').querySelector('i').style.width = P.stamina / maxStamina() * 100 + '%'; $('bStam').querySelector('i').style.background = P.exhausted ? '#ff6b6b' : '#7be07b';
+  const hasJ = G.lvl.jetpack > 0; $('bFuel').classList.toggle('hidden', !hasJ); if (hasJ) $('bFuel').querySelector('i').style.width = P.fuel / maxFuel() * 100 + '%';
+  const hz = P.hazard > 0.01; $('bHaz').classList.toggle('hidden', !hz);
+  const fx = $('fx');
+  if (hz) { $('bHaz').querySelector('i').style.width = P.hazard * 100 + '%'; $('hazTxt').textContent = CONFIG.hazards[P.hazardKind] + ' – Gefahr! ' + Math.round(P.hazard * 100) + '%'; const k = P.hazardKind; const bg = k === 'kaelte' ? 'radial-gradient(ellipse at center, rgba(120,190,255,0) 30%, rgba(60,140,255,.78) 100%)' : k === 'hitze' ? 'radial-gradient(ellipse at center, rgba(255,60,0,0) 35%, rgba(255,50,0,.8) 100%)' : k === 'gift' ? 'radial-gradient(ellipse at center, rgba(120,255,60,0) 35%, rgba(90,220,40,.82) 100%)' : 'radial-gradient(ellipse at center, rgba(0,0,0,0) 20%, rgba(0,0,0,.95) 85%)'; if (fx.dataset.k !== k) { fx.style.background = bg; fx.dataset.k = k; } fx.style.opacity = Math.min(1, P.hazard * 1.2); fx.style.filter = k === 'hitze' ? 'blur(' + (Math.sin(performance.now() * 0.01) * 2 + 2) + 'px)' : ''; }
+  else fx.style.opacity = 0;
+}
+let objT = 0;
+function objectiveText() {
+  const U = CONFIG.upg, has = id => G.lvl[id] > 0, mach = t => G.machines.some(m => m && m.type === t);
+  if (G.launched) return ['Du hast den Planeten verlassen!', 'Spiele weiter oder starte ein neues Spiel (Pause-Menü).'];
+  if (G.launchPaid) return ['Ziel: Starte die Rakete!', 'An der Raketenrampe E drücken → START'];
+  if (G.parts >= CONFIG.rocket.length) return ['Ziel: Startsequenz an der Raketenrampe vorbereiten', 'Alle fünf Teile sind eingebaut!'];
+  if (!mach('bohrer')) return ['Ziel: Baue einen Bohrer', 'Sammle Stein & Faserpflanzen (Linke Maustaste), liefere sie am Lager ab (E), dann E an einem leuchtenden Bauplatz.'];
+  if (!mach('solar') && G.machines.filter(Boolean).length >= 3 && energyEff(G.machines) < 0.8) return ['Ziel: Baue ein Solarfeld', 'Deine Maschinen haben zu wenig Energie.'];
+  if (G.parts === 0) { if (!mach('raff')) return ['Ziel: Baue eine Raffinerie für Stahlplatten', 'Sie schmilzt Eisenerz zu Stahlplatten – gebraucht für die Rakete.']; return ['Ziel: Rumpfplatten an der Raketenrampe', 'Sammle Stein, Faserpflanzen und Stahlplatten.']; }
+  if (!has('thermo') && G.parts < 2) return ['Ziel: Thermoanzug im Anzug-Labor kaufen', 'Damit erreichst du die Frosttundra im Norden (Eiskristall).'];
+  const p = CONFIG.rocket[G.parts];
+  const needZone = { 1: 'thermo', 2: 'kuehl', 3: 'filter' };
+  if (G.parts === 1) return ['Ziel: ' + p.name + ' – Eiskristall aus der Frosttundra (Norden)', 'Dort ist es kalt: Thermoanzug nötig. Nachts leuchten Kristalle und geben ×2.'];
+  if (G.parts === 2) { if (!has('kuehl')) return ['Ziel: Kühlsystem im Anzug-Labor kaufen', 'Die Glutschlucht (Osten) liefert Glutgestein.']; return ['Ziel: ' + p.name + ' – Glutgestein (Osten) & Legierung', 'Raffinerie ab Stufe ' + CONFIG.mach.raff.alloyLevel + ' kann Legierung herstellen (Modus im Bauplatz-Fenster).']; }
+  if (G.parts === 3) { if (!has('filter')) return ['Ziel: Atemfilter im Anzug-Labor kaufen', 'Der Sporensumpf (Süden) liefert Sporenkapseln.']; return ['Ziel: ' + p.name + ' – Sporenkapseln (Süden)', 'Sternmetall bekommst du von Meteoriten.']; }
+  if (G.parts === 4) { if (!has('jetpack')) return ['Ziel: Jetpack an der Werkbank kaufen', 'Die Schattenhöhlen (Westen) liegen auf einem hohen Plateau.']; if (!has('lampe')) return ['Ziel: Scheinwerfer im Anzug-Labor kaufen', 'In den Schattenhöhlen ist es stockdunkel.']; return ['Ziel: ' + p.name + ' – Leerenkristalle (Westen, Plateau)', 'Fliege mit dem Jetpack hinauf. Sternmetall von Meteoriten nicht vergessen.']; }
+  return ['Ziel: ' + p.name, 'Sammle die benötigten Rohstoffe.'];
+}
+function updateObjective() {
+  const o = objectiveText(); const h = '<b>' + o[0] + '</b>' + (o[1] ? '<small>' + o[1] + '</small>' : ''); const e = $('obj'); if (e.dataset.h !== h) { e.innerHTML = h; e.dataset.h = h; }
+}
+// Prompt
+function updatePrompt() {
+  const pe = $('prompt'); if (!actionsAllowed()) { pe.classList.add('hidden'); P.near = null; return; }
+  let best = null, bd = 1e9; for (const it of interacts) { const d = Math.hypot(it.x - P.pos.x, it.z - P.pos.z); if (d < it.r && d < bd) { bd = d; best = it; } }
+  P.near = best;
+  if (best) { const t = best.label(); pe.innerHTML = t.replace(/^E/, '<b>E</b>'); pe.classList.remove('hidden'); } else pe.classList.add('hidden');
+}
+// Kompass
+const compC = $('compass').getContext('2d');
+function markers() {
+  const m = []; m.push({ x: BASE.lager[0], z: BASE.lager[1], c: '#ffd36b', t: 'Lager', k: 'base' });
+  for (const n of meteorNodes) if (n.alive) m.push({ x: n.x, z: n.z, c: '#ffee66', t: '☄', k: 'met' });
+  for (const f of MET.falling) m.push({ x: f.x, z: f.z, c: '#ff8844', t: '☄', k: 'met' });
+  if (G.tower) for (const n of nodes) if (n.rich && n.alive && Math.abs(n.x - P.pos.x) < 140 && Math.abs(n.z - P.pos.z) < 140 && (CONFIG.res[n.res].zone === 0 || zoneUnlocked(CONFIG.res[n.res].zone))) m.push({ x: n.x, z: n.z, c: CONFIG.res[n.res].color, t: '◆', k: 'rich' });
+  return m;
+}
+function drawCompass() {
+  const c = compC, W2 = 360, H = 26; c.clearRect(0, 0, W2, H); const heading = Math.atan2(fwd.x, -fwd.z);
+  const place = (b, f) => { let d = b - heading; d = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(d) > 1.35) return; f(W2 / 2 + d / 1.35 * (W2 / 2 - 14)); };
+  c.font = '700 13px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  [['N', 0], ['O', Math.PI / 2], ['S', Math.PI], ['W', -Math.PI / 2]].forEach(([l, b]) => place(b, x => { c.fillStyle = l === 'N' ? '#ff8080' : '#c8d0e6'; c.fillText(l, x, 13); }));
+  for (const m of markers()) { const dx = m.x - P.pos.x, dz = m.z - P.pos.z, dist = Math.hypot(dx, dz); if (m.k === 'rich' && dist > 120) continue; place(Math.atan2(dx, -dz), x => { c.fillStyle = m.c; c.fillText(m.t, x, 8); if (m.k !== 'rich') { c.font = '10px sans-serif'; c.fillText(Math.round(dist) + ' m', x, 20); c.font = '700 13px sans-serif'; } }); }
+}
+// Karte
+const mapImg = document.createElement('canvas'); mapImg.width = mapImg.height = 220;
+(function bakeMap() {
+  const c = mapImg.getContext('2d'), id = c.createImageData(220, 220), S = SIZE / 220;
+  for (let j = 0; j < 220; j++) for (let i = 0; i < 220; i++) {
+    const x = (i - 110) * S, z = (j - 110) * S, h = heightAt(x, z), zw = zoneW(x, z);
+    let r = 0, g = 0, b = 0; const cols = [PAL.krater[0], PAL.frost[0], PAL.glut[1], PAL.sumpf[0], PAL.schatten[1]];
+    for (let k = 0; k < 5; k++) { r += cols[k].r * zw[k]; g += cols[k].g * zw[k]; b += cols[k].b * zw[k]; }
+    const sh = 0.8 + clamp((h - heightAt(x + 3, z - 3)) * 0.07, -0.3, 0.3); r *= sh; g *= sh; b *= sh;
+    if (zw[2] > 0.5 && h < LAVA_Y) { r = 0.95; g = 0.35; b = 0.08; } if (zw[3] > 0.5 && h < WATER_Y) { r = 0.3; g = 0.7; b = 0.2; }
+    const o = (j * 220 + i) * 4; id.data[o] = clamp(r * 255 * 1.1, 0, 255); id.data[o + 1] = clamp(g * 255 * 1.1, 0, 255); id.data[o + 2] = clamp(b * 255 * 1.1, 0, 255); id.data[o + 3] = 255;
+  }
+  c.putImageData(id, 0, 0);
+})();
+const miniC = $('mini').getContext('2d');
+function drawMini() {
+  const c = miniC, S = 150, view = 120; c.fillStyle = '#080a12'; c.fillRect(0, 0, S, S); c.imageSmoothingEnabled = true;
+  const k = 220 / SIZE; c.drawImage(mapImg, (P.pos.x + SIZE / 2) * k - view / 2 * k, (P.pos.z + SIZE / 2) * k - view / 2 * k, view * k, view * k, 0, 0, S, S);
+  const px = x => (x - P.pos.x) / view * S + S / 2, pz = z => (z - P.pos.z) / view * S + S / 2;
+  for (const m of markers()) { const x = px(m.x), y = pz(m.z); if (x < 0 || y < 0 || x > S || y > S) continue; c.fillStyle = m.c; c.beginPath(); c.arc(x, y, m.k === 'met' ? 4 : 3, 0, 6.3); c.fill(); }
+  c.save(); c.translate(S / 2, S / 2); c.rotate(Math.atan2(fwd.x, -fwd.z)); c.fillStyle = '#fff'; c.strokeStyle = '#000'; c.beginPath(); c.moveTo(0, -7); c.lineTo(5, 6); c.lineTo(0, 3); c.lineTo(-5, 6); c.closePath(); c.fill(); c.stroke(); c.restore();
+}
+function toggleMap() {
+  const m = $('map'); if (UIS.win) return;
+  const open = m.classList.contains('hidden'); m.classList.toggle('hidden', !open); if (open) drawBigMap();
+}
+function drawBigMap() {
+  const cv = $('mapc'), c = cv.getContext('2d'), S = cv.width, k = S / SIZE; c.imageSmoothingEnabled = true; c.drawImage(mapImg, 0, 0, S, S);
+  const X = x => (x + SIZE / 2) * k, Z = z => (z + SIZE / 2) * k;
+  c.lineWidth = 2; c.strokeStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.arc(X(0), Z(0), BR * k, 0, 6.3); c.stroke();
+  c.beginPath(); for (const d of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { c.moveTo(X(d[0] * BR * 0.7071), Z(d[1] * BR * 0.7071)); c.lineTo(X(d[0] * 250), Z(d[1] * 250)); } c.stroke();
+  c.font = '700 15px "Segoe UI",sans-serif'; c.textAlign = 'center';
+  CONFIG.zones.forEach((z, i) => { const x = X(z.dx * 165), zz = Z(z.dz * 165); const lk = !zoneUnlocked(i); c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(x - 70, zz - 12, 140, 22); c.fillStyle = lk ? '#ff9a9a' : '#d8f8d8'; c.fillText((lk ? '🔒 ' : '') + z.name, x, zz + 4); });
+  c.fillStyle = '#ffd36b'; c.fillRect(X(BASE.lager[0]) - 4, Z(BASE.lager[1]) - 4, 8, 8); c.fillStyle = '#ff8a3a'; c.fillRect(X(BASE.rocket[0]) - 3, Z(BASE.rocket[1]) - 3, 6, 6);
+  PAD.forEach(p => { c.fillStyle = G.machines[p.i] ? '#7be07b' : '#506050'; c.fillRect(X(p.x) - 2, Z(p.z) - 2, 4, 4); });
+  for (const m of markers()) { if (m.k === 'base') continue; const x = X(m.x), y = Z(m.z); c.fillStyle = m.c; if (m.k === 'rich') { c.font = '700 13px sans-serif'; c.fillText('★', x, y + 4); } else { c.beginPath(); c.arc(x, y, 6 + Math.sin(performance.now() * 0.008) * 2, 0, 6.3); c.fill(); c.strokeStyle = '#fff'; c.stroke(); } }
+  c.save(); c.translate(X(P.pos.x), Z(P.pos.z)); c.rotate(Math.atan2(fwd.x, -fwd.z)); c.fillStyle = '#fff'; c.strokeStyle = '#000'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(0, -9); c.lineTo(7, 8); c.lineTo(0, 4); c.lineTo(-7, 8); c.closePath(); c.fill(); c.stroke(); c.restore();
+}
+
+// ============================================================================
+// 15) Krümler
+// ============================================================================
+const KR = { list: [], spawnT: 4, warnT: 0 };
+const krGeos = ['#e9a05a', '#b57ad8', '#6ec4a0', '#e87a8a'].map(col => { const L = []; B(L, new THREE.SphereGeometry(0.5, 10, 8), col, [0, 0.5, 0], [0, 0, 0], [1, 0.9, 1]); B(L, new THREE.SphereGeometry(0.2, 8, 6), '#ffffff', [-0.2, 0.7, 0.38]); B(L, new THREE.SphereGeometry(0.2, 8, 6), '#ffffff', [0.2, 0.7, 0.38]); B(L, new THREE.SphereGeometry(0.09, 6, 5), '#111', [-0.2, 0.7, 0.55]); B(L, new THREE.SphereGeometry(0.09, 6, 5), '#111', [0.2, 0.7, 0.55]); B(L, new THREE.SphereGeometry(0.12, 6, 5), col, [-0.28, 0.08, 0.1]); B(L, new THREE.SphereGeometry(0.12, 6, 5), col, [0.28, 0.08, 0.1]); return gbake(L); });
+const krMat = litMat();
+const loot = new THREE.Mesh(new THREE.IcosahedronGeometry(0.22, 0), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+function spawnKruemler(kind, x, z, zone) {
+  const m = new THREE.Mesh(krGeos[Math.floor(Math.random() * 4)], krMat); m.castShadow = true; scene.add(m);
+  const k = { m, x, z, kind, state: kind === 'wander' ? 'wander' : 'seek', zone: zone || 0, ang: Math.random() * 6.28, t: Math.random() * 10, carry: null, cd: 0, lootM: null };
+  m.position.set(x, heightAt(x, z), z); KR.list.push(k); return k;
+}
+function removeKr(k) { scene.remove(k.m); if (k.lootM) k.m.remove(k.lootM); KR.list.splice(KR.list.indexOf(k), 1); }
+function scareKr(k, silent) {
+  if (k.state === 'flee' && k.carry === null && k.kind === 'night') return;
+  if (k.carry) { G.store[k.carry.res] += k.carry.n; toast('Beute zurückgeholt: ' + k.carry.n + ' ' + CONFIG.res[k.carry.res].name, 'good'); bump(k.carry.res); k.carry = null; if (k.lootM) { k.m.remove(k.lootM); k.lootM = null; } }
+  k.state = 'flee'; k.fleeT = 3.5; if (!silent) SFX.squeak(); pNorm.burst(k.m.position.x, k.m.position.y + 0.5, k.m.position.z, 8, 2.5, 0.5, 0.35, '#ffffff', 2);
+  k.ang = Math.atan2(k.m.position.x - P.pos.x, k.m.position.z - P.pos.z);
+}
+function updateKruemler(dt, t) {
+  const lx = BASE.lager[0], lz = BASE.lager[1], night = ENV.night;
+  // Nachtspawn
+  KR.spawnT -= dt;
+  const nightCnt = KR.list.filter(k => k.kind === 'night' && k.state === 'seek').length;
+  if (night > 0.6 && KR.spawnT <= 0 && nightCnt < CONFIG.kru.maxNight && UIS.playing) { KR.spawnT = CONFIG.kru.spawnEvery * (0.6 + Math.random() * 0.8); const a = Math.random() * 6.28, d = 72 + Math.random() * 10; spawnKruemler('night', Math.cos(a) * d, Math.sin(a) * d, 0); }
+  let warn = false;
+  for (let i = KR.list.length - 1; i >= 0; i--) {
+    const k = KR.list[i], m = k.m; k.t += dt; k.cd -= dt; let sp = 0, face = k.ang;
+    const dxp = P.pos.x - k.x, dzp = P.pos.z - k.z, dp = Math.hypot(dxp, dzp);
+    if (k.state === 'seek') {
+      const dx = lx - k.x, dz = lz - k.z, d = Math.hypot(dx, dz); face = Math.atan2(dx, dz); sp = CONFIG.kru.speed;
+      if (night < 0.3) { scareKr(k, true); k.state = 'flee'; }
+      else if (d < 3.4) { // klauen
+        const rs = RES.filter(r => G.store[r] > 8 && r !== 'stern'); if (rs.length) { const r = rs[Math.floor(Math.random() * rs.length)], n = Math.max(1, Math.floor(G.store[r] * CONFIG.kru.steal)); G.store[r] -= n; k.carry = { res: r, n }; toast('Ein Krümler hat ' + n + ' ' + CONFIG.res[r].name + ' gestohlen!', 'bad'); banner('Krümler beim Diebstahl!', 'Jage ihn – lauf hinein oder nutze den Schockpuls (F)', 2500); k.lootM = loot.clone(); k.lootM.material = new THREE.MeshBasicMaterial({ color: CONFIG.res[r].color }); k.lootM.position.set(0, 1.3, 0); m.add(k.lootM); }
+        SFX.squeak(); k.state = 'flee'; k.fleeT = 99; k.ang = Math.atan2(k.x - lx, k.z - lz);
+      } else if (d < 40) warn = true;
+    } else if (k.state === 'flee') {
+      sp = CONFIG.kru.speed * 1.5; face = k.ang; if (k.kind === 'wander') { k.fleeT -= dt; if (k.fleeT <= 0) k.state = 'wander'; }
+      else { if (night < 0.3 && Math.hypot(k.x, k.z) > 100) { removeKr(k); continue; } if (Math.hypot(k.x - lx, k.z - lz) > 92) { removeKr(k); continue; } }
+    } else if (k.state === 'wander') {
+      sp = 1.3; if (k.t % 4 < dt) k.ang += (Math.random() - 0.5) * 2.5; face = k.ang;
+      if (zoneOf(k.x, k.z) !== k.zone) { const Zc = CONFIG.zones[k.zone]; k.ang = Math.atan2(Zc.dx * 165 - k.x, Zc.dz * 165 - k.z); face = k.ang; sp = 2.2; }
+      const nx = k.x + Math.sin(k.ang) * 2, nz = k.z + Math.cos(k.ang) * 2; if (zoneOf(nx, nz) !== k.zone || slopeAt(nx, nz) > 0.8 || Math.abs(nx) > HALF || Math.abs(nz) > HALF) { k.ang += 2.4; sp = 0.3; }
+      if (dp < 2.1 && k.cd <= 0 && actionsAllowed()) { if (P.speedXZ > upgVal('speed') * 1.15) { scareKr(k); k.cd = 2; } else { k.cd = 1.6; P.vel.x += (dxp / Math.max(0.1, dp)) * -9 * -1; P.vel.z += (dzp / Math.max(0.1, dp)) * 9; P.vel.y = Math.max(P.vel.y, 2.5); P.grounded = false; SFX.squeak(); toast('Ein Krümler hat dich angerempelt!', 'info'); } }
+    }
+    if ((k.state === 'seek' || (k.state === 'flee' && k.kind === 'night')) && dp < 1.7 && P.speedXZ > 3.2 && actionsAllowed()) { scareKr(k); }
+    k.x += Math.sin(k.ang = (k.state === 'seek' ? face : k.ang)) * sp * dt; k.z += Math.cos(k.ang) * sp * dt;
+    if (k.state === 'seek') k.ang = face;
+    const gy = heightAt(k.x, k.z); m.position.set(k.x, gy + Math.abs(Math.sin(k.t * 9)) * 0.22 * (sp > 0.2 ? 1 : 0), k.z); m.rotation.y = k.state === 'flee' ? k.ang : face; m.rotation.z = Math.sin(k.t * 9) * 0.1 * (sp > 0.2 ? 1 : 0);
+  }
+  if (warn) { KR.warnT -= dt; if (KR.warnT <= 0) { KR.warnT = 6; banner('Krümler am Lager!', 'Verjage sie, bevor sie etwas stehlen', 2400); SFX.alarm(); } }
+}
+function spawnWanderers() { const rng = mulberry32(99); for (let z = 1; z <= 4; z++) for (let i = 0; i < 4; i++) { const p = randomIn(ZACC[z], 300, rng); if (p) spawnKruemler('wander', p[0], p[1], z); } }
+function shockPulse() {
+  if (G.lvl.shock <= 0 || P.shockCd > 0 || !actionsAllowed()) return; P.shockCd = 6; SFX.zap();
+  const R = 13; pAdd.burst(P.pos.x, P.pos.y + 1, P.pos.z, 60, 14, 0.7, 0.4, '#8ad8ff', 0); SHOCK.t = 0.5; SHOCK.mesh.position.set(P.pos.x, P.pos.y + 0.4, P.pos.z); SHOCK.mesh.visible = true; flashEl('#8ad8ff', 0.18);
+  let n = 0; for (const k of KR.list.slice()) { if (Math.hypot(k.x - P.pos.x, k.z - P.pos.z) < R) { scareKr(k); n++; } }
+  if (n) toast(n + ' Krümler verjagt!', 'good');
+}
+const SHOCK = { t: 0, mesh: new THREE.Mesh(new THREE.RingGeometry(0.85, 1, 40), new THREE.MeshBasicMaterial({ color: 0x8ad8ff, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })) };
+SHOCK.mesh.rotation.x = -Math.PI / 2; SHOCK.mesh.visible = false; scene.add(SHOCK.mesh);
+const IMP = { t: 0, mesh: new THREE.Mesh(new THREE.RingGeometry(0.8, 1, 48), new THREE.MeshBasicMaterial({ color: 0xffb050, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })) };
+IMP.mesh.rotation.x = -Math.PI / 2; IMP.mesh.visible = false; scene.add(IMP.mesh);
+function updateShock(dt) {
+  if (IMP.t > 0) { IMP.t -= dt; const s = (1 - IMP.t / 1.1) * 30 + 1; IMP.mesh.scale.set(s, s, 1); IMP.mesh.material.opacity = Math.max(0, IMP.t / 1.1) * 0.9; if (IMP.t <= 0) IMP.mesh.visible = false; } if (SHOCK.t > 0) { SHOCK.t -= dt; const s = (1 - SHOCK.t / 0.5) * 13; SHOCK.mesh.scale.set(s, s, 1); SHOCK.mesh.material.opacity = Math.max(0, SHOCK.t * 1.6); if (SHOCK.t <= 0) SHOCK.mesh.visible = false; } }
+
+// ============================================================================
+// 16) Meteoriten, Begleitdrohne
+// ============================================================================
+const MET = { falling: [], warned: false, streakT: 0, showerT: 0 };
+const metRockGeo = gbake([{ geo: rockGeo(1, 0.45, 12, 0.85), color: hex('#3a3238'), p: [0, 0.6, 0], r: [0, 0, 0], s: [1.3, 1.1, 1.3] }]);
+const metGlowGeo = gbake([{ geo: new THREE.IcosahedronGeometry(0.75, 0), color: hex('#ffe27a'), p: [0.6, 1.3, 0.3], r: [0, 0, 0], s: [1, 1.2, 1] }, { geo: new THREE.IcosahedronGeometry(0.55, 0), color: hex('#ffcc40'), p: [-0.8, 1.0, -0.3], r: [0, 0, 0], s: [1, 1.3, 1] }, { geo: new THREE.IcosahedronGeometry(0.4, 0), color: hex('#fff0a0'), p: [0.1, 1.9, -0.5], r: [0, 0, 0], s: [1, 1, 1] }, { geo: new THREE.RingGeometry(1.9, 3.1, 24), color: hex('#ff9a30'), p: [0, 0.08, 0], r: [-Math.PI / 2, 0, 0], s: [1, 1, 1] }, { geo: new THREE.CircleGeometry(1.9, 20), color: hex('#6a2a10'), p: [0, 0.06, 0], r: [-Math.PI / 2, 0, 0], s: [1, 1, 1] }]);
+const metRockMat = litMat(), metGlowMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
+const fireMat = new THREE.MeshBasicMaterial({ color: 0xffa040, fog: false });
+function pickMeteorSpot(fz) {
+  for (let t = 0; t < 80; t++) {
+    const a = Math.random() * 6.283, d = 30 + Math.random() * 190, x = Math.cos(a) * d, z = Math.sin(a) * d; if (Math.abs(x) > 232 || Math.abs(z) > 232) continue;
+    const zi = zoneOf(x, z); if (!zoneUnlocked(zi)) continue; if (fz !== undefined && zi !== fz) continue; if (zi === 4 && !(G.lvl.jetpack > 0)) continue;
+    if (zi === 0 && Math.hypot(x - BASE.lager[0], z - BASE.lager[1]) < 24) continue; const gy = heightAt(x, z); if (gy < LAVA_Y + 1 || (zi === 3 && gy < WATER_Y + 0.4) || slopeAt(x, z) > 1.0) continue; return [x, z];
+  } return [38, 30];
+}
+function startShower(count, fz) {
+  const n = count || CONFIG.meteor.countMin + Math.floor(Math.random() * (CONFIG.meteor.countMax - CONFIG.meteor.countMin + 1));
+  for (let i = 0; i < n; i++) {
+    const [x, z] = pickMeteorSpot(fz), y = heightAt(x, z), dur = 3.2 + i * 1.4 + Math.random();
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(1.1, 8, 6), fireMat); ball.frustumCulled = false; scene.add(ball);
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 120, 8, 1, true), new THREE.MeshBasicMaterial({ color: 0xffd060, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); beam.position.set(x, y + 60, z); scene.add(beam);
+    MET.falling.push({ x, z, y, t: 0, dur, ball, beam, from: new THREE.Vector3(x + 150, y + 220, z - 90) });
+  }
+  SFX.meteorWhoosh(); banner('Meteoritenschauer!', n + (n > 1 ? ' Einschläge' : ' Einschlag') + ' – Kompass und Karte zeigen die Stellen', 4000); MET.showerT = 10;
+}
+function impactMeteor(f) {
+  const d = Math.hypot(f.x - P.pos.x, f.z - P.pos.z); const near = clamp(1 - d / 120, 0, 1);
+  SFX.boom(near); P.shake = Math.max(P.shake, near * 1.2);
+  IMP.t = 1.1; IMP.mesh.position.set(f.x, f.y + 0.4, f.z); IMP.mesh.visible = true; if (near > 0.2) flashEl('#ffd9a0', near * 0.45);
+  pAdd.burst(f.x, f.y + 0.5, f.z, 60, 14, 1.2, 0.8, '#ffb040', 8); pNorm.burst(f.x, f.y + 0.5, f.z, 30, 6, 2.2, 1.6, '#6a5a50', -1); pAdd.burst(f.x, f.y + 0.5, f.z, 20, 20, 0.6, 0.5, '#ffffff', 4);
+  scene.remove(f.ball); scene.remove(f.beam);
+  const R = CONFIG.res.stern, g = new THREE.Group(); g.position.set(f.x, f.y - 0.1, f.z);
+  const r1 = new THREE.Mesh(metRockGeo, metRockMat); r1.castShadow = true; g.add(r1); const r2 = new THREE.Mesh(metGlowGeo, metGlowMat); g.add(r2); scene.add(g);
+  const n = { res: 'stern', x: f.x, z: f.z, y: f.y, rad: 1.5, hp: R.node.hp, max: R.node.hp, alive: true, obj: g, meteor: true, life: CONFIG.meteor.life, anim: 1, s: 1, rich: false, perfect: false, beam: null };
+  const bm = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 70, 8, 1, true), new THREE.MeshBasicMaterial({ color: 0xffd060, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); bm.position.set(f.x, f.y + 30, f.z); scene.add(bm); n.beam = bm;
+  meteorNodes.push(n);
+}
+function removeMeteorNode(n) { scene.remove(n.obj); if (n.beam) scene.remove(n.beam); n.alive = false; const i = meteorNodes.indexOf(n); if (i >= 0) meteorNodes.splice(i, 1); if (n.collected !== false && n.touched !== undefined) { /* gezählt in completeNode */ } }
+function updateMeteors(dt, t) {
+  G.meteorIn -= dt;
+  if (!MET.warned && G.meteorIn <= CONFIG.meteor.warn && G.meteorIn > 0 && UIS.playing) { MET.warned = true; banner('Meteoritenschauer in ' + Math.ceil(G.meteorIn) + ' s!', 'Suche Deckung – danach liegt Sternmetall herum', 4500); SFX.alarm(); MET.showerT = CONFIG.meteor.warn; }
+  if (G.meteorIn <= 0) { G.meteorIn = CONFIG.meteor.min + Math.random() * (CONFIG.meteor.max - CONFIG.meteor.min); MET.warned = false; startShower(); }
+  // Himmelsstreifen
+  if (MET.showerT > 0) { MET.showerT -= dt; MET.streakT -= dt; if (MET.streakT <= 0) { MET.streakT = 0.18; const a = Math.random() * 6.28, cx = camera.position.x + Math.cos(a) * 260, cz = camera.position.z + Math.sin(a) * 260; for (let i = 0; i < 9; i++) pAdd.emit(cx - i * 5, camera.position.y + 120 + Math.random() * 60 - i * 4, cz + i * 3, 160, -70, 30, 0.55, 5 - i * 0.4, i < 2 ? '#ffffff' : '#ffb060', 0, 0, 0); } }
+  for (let i = MET.falling.length - 1; i >= 0; i--) {
+    const f = MET.falling[i]; f.t += dt; const u = Math.min(1, f.t / f.dur), e = u * u;
+    f.ball.position.set(lerp(f.from.x, f.x, e), lerp(f.from.y, f.y, e), lerp(f.from.z, f.z, e)); f.beam.material.opacity = 0.25 + Math.sin(t * 12) * 0.12;
+    pAdd.emit(f.ball.position.x, f.ball.position.y, f.ball.position.z, (Math.random() - 0.5) * 3, (Math.random() - 0.5) * 3, (Math.random() - 0.5) * 3, 0.9, 2.6, '#ff9a40', 0, 0, 1); pNorm.emit(f.ball.position.x, f.ball.position.y, f.ball.position.z, 0, 0, 0, 1.6, 2.2, '#5a4a44', 0, 0, 2);
+    if (u >= 1) { impactMeteor(f); MET.falling.splice(i, 1); }
+  }
+  for (let i = meteorNodes.length - 1; i >= 0; i--) {
+    const n = meteorNodes[i]; n.life -= dt; n.obj.visible = n.life > 10 || Math.sin(t * 14) > -0.3; if (n.beam) { n.beam.material.opacity = 0.38 + Math.sin(t * 5) * 0.14; n.beam.visible = n.obj.visible; }
+    if (n.life <= 0) { toast('Ein Meteorit ist verglüht.', 'info'); removeMeteorNode(n); continue; }
+    const mg = upgVal('magnet'); if (mg > 0 && n.alive && Math.hypot(n.x - P.pos.x, n.z - P.pos.z) < mg && packCount() < packCap()) { const y = CONFIG.res.stern.node.yield; giveToPack('stern', y, n.x, n.y + 1.5, n.z, true); pAdd.burst(n.x, n.y + 1, n.z, 20, 6, 0.8, 0.3, '#ffee88', 4); SFX.perfect(2); removeMeteorNode(n); G.stats.meteors++; i = Math.min(i, meteorNodes.length); continue; }
+    if (Math.random() < dt * 6) pAdd.emit(n.x + (Math.random() - 0.5), n.y + 0.5, n.z + (Math.random() - 0.5), 0, 1.5, 0, 1, 0.25, '#ffe27a', 0, 0, 0);
+  }
+}
+function updateDrone(dt, t) {
+  const has = G.lvl.drone > 0; DR.g.visible = has; if (!has) { DR.beam.visible = false; return; }
+  DR.t -= dt;
+  if (!DR.target || !DR.target.alive || DR.t <= 0) { // neues Ziel suchen
+    DR.t = 1.2; let best = null, bd = 1e9; for (const n of nodes) { if (!n.alive) continue; const d = Math.hypot(n.x - P.pos.x, n.z - P.pos.z); if (d < CONFIG.drone.range && d < bd) { bd = d; best = n; } } DR.target = best;
+  }
+  const tp = new THREE.Vector3(); let goal;
+  if (DR.target && packCount() < packCap()) { goal = tp.set(DR.target.x, DR.target.y + DR.target.rad * 1.6 + 0.8, DR.target.z); } else { goal = tp.set(P.pos.x + rgt.x * 1.4 - fwd.x * 0.6, P.pos.y + 2.4 + Math.sin(t * 2) * 0.15, P.pos.z + rgt.z * 1.4 - fwd.z * 0.6); }
+  DR.pos.lerp(goal, Math.min(1, dt * 3)); DR.g.position.copy(DR.pos); DR.ring.rotation.z += dt * 8;
+  if (DR.target && packCount() < packCap() && DR.pos.distanceTo(goal) < 1.2) {
+    const n = DR.target; // Drohnenleistung: Items/s -> Lebenspunkte/s
+    n.hp -= CONFIG.drone.rate / CONFIG.res[n.res].node.yield * n.max * dt;
+    const a = DR.beam.geometry.attributes.position; a.setXYZ(0, DR.pos.x, DR.pos.y, DR.pos.z); a.setXYZ(1, n.x, n.y + n.rad * 0.6, n.z); a.needsUpdate = true; DR.beam.visible = true;
+    if (Math.random() < dt * 5) pAdd.emit(n.x, n.y + n.rad * 0.6, n.z, (Math.random() - 0.5) * 2, 2, (Math.random() - 0.5) * 2, 0.4, 0.2, CONFIG.res[n.res].color, 4, 0, 0);
+    if (n.hp <= 0) { n.perfect = false; completeNode(n); DR.target = null; }
+  } else DR.beam.visible = false;
+}
+
+// ============================================================================
+// 17) Raketenstart
+// ============================================================================
+const LAUNCH = { active: false, t: 0, lastN: 11, cam: new THREE.Vector3(), done: false, v: 0 };
+function startLaunch() {
+  closeWindowNoLock(); LAUNCH.active = true; LAUNCH.t = 0; LAUNCH.lastN = 11; LAUNCH.v = 0; MOUSE.l = false;
+  P.pos.set(18, 0, -6); P.pos.y = heightAt(18, -6); P.vel.set(0, 0, 0);
+  $('prompt').classList.add('hidden'); banner('Startsequenz eingeleitet', '', 2500); SFX.alarm();
+}
+function closeWindowNoLock() { UIS.win = null; $('win').classList.add('hidden'); }
+function updateLaunch(dt, t) {
+  if (!LAUNCH.active) return; LAUNCH.t += dt; const T = LAUNCH.t, rp = rocket.root.position;
+  const cnt = $('count');
+  if (T < 10) {
+    const n = Math.ceil(10 - T); if (n !== LAUNCH.lastN) { LAUNCH.lastN = n; cnt.textContent = n; cnt.style.opacity = 1; cnt.style.transform = 'translate(-50%,-50%) scale(1.3)'; setTimeout(() => { cnt.style.transform = 'translate(-50%,-50%) scale(1)'; }, 120); SFX.tone(n <= 3 ? 880 : 520, 0.2, 'square', 0.12); }
+    const k = T / 10; P.shake = 0.15 + k * 1.0; SFX.roar(k * k * 0.8);
+    rocket.tiltTarget = 0;
+    if (T > 4) { const rate = (T - 4) * 18; for (let i = 0; i < rate * dt + Math.random(); i++) { const a = Math.random() * 6.28, r = 1 + Math.random() * 2; pAdd.emit(rp.x + Math.cos(a) * r, 0.6, rp.z + Math.sin(a) * r, Math.cos(a) * 3, 1 + Math.random() * 2, Math.sin(a) * 3, 0.7, 0.9, '#ffb050', 0, 0.5, 1); pNorm.emit(rp.x + Math.cos(a) * r * 2, 0.5, rp.z + Math.sin(a) * r * 2, Math.cos(a) * 5, 0.8, Math.sin(a) * 5, 2.6, 1.8, '#c8c4c0', 0, 0.8, 3); } }
+    rocket.flame.visible = T > 7; rocket.flame.scale.set(1, 0.3 + (T - 7) * 0.2, 1);
+  } else {
+    const u = T - 10; cnt.textContent = '0'; cnt.style.opacity = u < 1.6 ? Math.max(0, 1 - u / 1.6) : 0; LAUNCH.v = 3.8 * u; rp.y = 0.5 * 3.8 * u * u; P.shake = Math.max(0.2, 1 - u * 0.12);
+    rocket.flame.visible = true; rocket.flame.scale.set(1 + Math.random() * 0.1, 1.2 + Math.min(1.2, u * 0.2) + Math.random() * 0.2, 1 + Math.random() * 0.1); SFX.roar(1);
+    const by = rp.y; for (let i = 0; i < 6; i++) { pAdd.emit(rp.x + (Math.random() - 0.5) * 2, by - 3, rp.z + (Math.random() - 0.5) * 2, (Math.random() - 0.5) * 4, -8 - Math.random() * 6, (Math.random() - 0.5) * 4, 0.8, 1.6, '#ffb050', 0, 0, 1); pNorm.emit(rp.x + (Math.random() - 0.5) * 3, by - 4, rp.z + (Math.random() - 0.5) * 3, (Math.random() - 0.5) * 3, -3, (Math.random() - 0.5) * 3, 3, 2.4, '#d0ccc8', 0, 0.6, 3); }
+    if (u > 7 && !LAUNCH.flashed) { LAUNCH.flashed = true; flashEl('#ffffff', 1); }
+    if (u > 8.2) finishLaunch();
+  }
+  rocket.tilt.rotation.z += (rocket.tiltTarget - rocket.tilt.rotation.z) * Math.min(1, dt * 3);
+}
+function finishLaunch() {
+  LAUNCH.active = false; LAUNCH.done = true; G.launched = true; rocket.root.visible = false; SFX.roar(0); $('count').style.opacity = 0; P.shake = 0; SFX.fanfare(); saveGame();
+  openWindow('end');
+}
+function updateLaunchCamera(dt) {
+  const T = LAUNCH.t, rp = rocket.root.position, ang = 0.5 + T * 0.05;
+  const ry = rp.y + 6, dist = T < 10 ? 30 : 30 + (T - 10) * 3.5;
+  const cx = rp.x + Math.cos(ang) * dist, cz = rp.z + Math.sin(ang) * dist; let cy = Math.max(heightAt(cx, cz) + 3, ry * 0.55 + 5);
+  camera.position.set(cx, cy, cz);
+  if (P.shake > 0) { const s = P.shake * 0.35; camera.position.x += (Math.random() - 0.5) * s; camera.position.y += (Math.random() - 0.5) * s; camera.position.z += (Math.random() - 0.5) * s; }
+  camera.lookAt(rp.x, ry, rp.z);
+}
+function applyTower() {
+  W.tower.rotation.z = G.tower ? 0 : 0.3; W.tower.rotation.x = G.tower ? 0 : 0.1; W.towerBeacon.material.color.set(G.tower ? 0x6aff8a : 0x662222);
+  W.towerLabel.visible = true;
+}
+
+// ============================================================================
+// 18) Hauptschleife, Start, Debug
+// ============================================================================
+function idleCamera(t) {
+  const a = t * 0.07 + 0.6; camera.position.set(Math.cos(a) * 34, 11 + Math.sin(t * 0.2) * 2, Math.sin(a) * 34 - 6); camera.lookAt(0, 5, -6);
+}
+let stepClock = 0;
+function stepGame(dt, real) {
+  stepClock += dt; const t = stepClock, playing = UIS.playing;
+  if (playing) {
+    G.playTime += dt;
+    if (real > 2.5) { const extra = Math.min(3600, real - dt); offlineAdvance(extra); G.dayT = (G.dayT + extra / CONFIG.time.day) % 1; }
+    productionStep(dt);
+    if (UIS.lockGrace > 0) UIS.lockGrace -= dt;
+  }
+  updateEnv(dt);
+  if (playing) {
+    updatePlayer(dt);
+    if (LAUNCH.active) updateLaunch(dt, t);
+    updateCamera(dt);
+    updateMining(dt); updatePrompt();
+    if (press.KeyE && P.near && actionsAllowed()) P.near.fn();
+    if (press.KeyF) shockPulse();
+    if (press.KeyM && !UIS.win) toggleMap();
+    updateKruemler(dt, t); updateMeteors(dt, t); updateDrone(dt, t); updateShock(dt);
+    if (!$('map').classList.contains('hidden')) drawBigMap();
+  } else idleCamera(t);
+  updateNodes(dt); updateAmbient(dt, t); animateMachines(dt, t); animatePlayerModel(dt, t);
+  if (!LAUNCH.active && rocket.root.visible) rocket.tilt.rotation.z += (rocket.tiltTarget - rocket.tilt.rotation.z) * Math.min(1, dt * 2);
+  // Lager-Leuchtfeuer
+  if (W.towerBeacon) W.towerBeacon.scale.setScalar(1 + Math.sin(t * (G.tower ? 5 : 1.5)) * 0.18);
+  const glow = rocket.glows; if (glow[4]) glow[4].scale.setScalar(1 + Math.sin(t * 3) * 0.03);
+  pAdd.update(dt); pNorm.update(dt);
+  updateFloaters(dt); updateHUD(dt);
+  if (UIS.win) { refreshT -= dt; if (refreshT <= 0) { refreshT = 0.35; refreshWindow(); } }
+  for (const k in press) press[k] = false;
+}
+let refreshT = 0;
+const FR = { times: [], last: 0, cpu: [] };
+function frame(now) {
+  requestAnimationFrame(frame);
+  const real = FR.last ? (now - FR.last) / 1000 : 0.016; FR.last = now; const dt = Math.min(real, 0.1);
+  const c0 = performance.now();
+  stepGame(dt, real);
+  renderer.render(scene, camera);
+  FR.times.push(real * 1000); FR.cpu.push(performance.now() - c0); if (FR.times.length > 240) { FR.times.shift(); FR.cpu.shift(); }
+}
+// Autosave
+setInterval(saveGame, 15000);
+window.addEventListener('beforeunload', saveGame);
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveGame(); });
+
+// Pause-Menü
+$('resumeBtn').addEventListener('click', () => { UIS.paused = false; syncOverlays(); requestLock(); SFX.click(); });
+$('helpBtn').addEventListener('click', () => openWindow('help'));
+$('homeBtn').addEventListener('click', () => { P.pos.set(6, 0, 12); P.pos.y = heightAt(6, 12); P.vel.set(0, 0, 0); P.hazard = 0; UIS.paused = false; syncOverlays(); requestLock(); toast('Zurück an der Basis.', 'info'); });
+$('newBtn').addEventListener('click', () => openWindow('confirmNew'));
+$('vol').addEventListener('input', e => { const v = +e.target.value / 100; SFX.setVol(v); G.vol = v; });
+$('win').addEventListener('mousedown', e => { if (e.target === $('win')) { /* Klick außerhalb: nichts */ } });
+window.addEventListener('keydown', e => { if (e.code === 'KeyE' && !e.repeat && UIS.win && UIS.win !== 'end' && UIS.win !== 'confirmNew') { closeWindow(); press.KeyE = false; } });
+
+// Start
+function applyState() {
+  G.machines.forEach((m, i) => refreshPad(i)); applyRocketParts(); rocket.tilt.rotation.z = rocket.tiltTarget; applyTower();
+  P.stamina = maxStamina(); P.fuel = maxFuel(); DR.g.visible = G.lvl.drone > 0; DR.pos.copy(P.pos).y += 2; if (G.launched) rocket.root.visible = false;
+  SFX.setVol(G.vol); $('vol').value = Math.round(G.vol * 100); for (const r of RES) hudShown[r] = G.store[r];
+}
+buildResPanel(); spawnWanderers();
+const hadSave = loadGame();
+let offlineInfo = null;
+if (hadSave) {
+  const sec = (Date.now() - G.savedAt) / 1000;
+  if (sec > 30) { const res = offlineAdvance(Math.min(3600, sec)); res.capped = sec > 3600; if (Object.keys(res.diff).length) offlineInfo = res; }
+}
+applyState();
+$('startText').textContent = hadSave ? 'Willkommen zurück! Deine Maschinen haben weitergearbeitet.' : 'Du bist mit deiner Rakete auf einem fremden Planeten gestrandet. Sammle, baue, repariere – und verschwinde von hier.';
+$('playBtn').textContent = hadSave ? 'Weiterspielen' : 'Spielen'; $('playBtn').disabled = false;
+$('playBtn').addEventListener('click', () => {
+  SFX.init(); $('start').classList.add('hidden'); $('hud').classList.remove('hidden'); UIS.playing = true; SFX.amb(0);
+  if (!G.introSeen) queueWindow('intro');
+  if (offlineInfo) { queueWindow('offline', offlineInfo); offlineInfo = null; }
+  if (!UIS.win) requestLock();
+  setTimeout(() => canvas.focus(), 50);
+});
+canvas.addEventListener('click', () => { if (UIS.playing && !UIS.win && !UIS.locked && !UIS.noLock && !UIS.paused) requestLock(); });
+requestAnimationFrame(frame);
+
+// ============================================================================
+// 19) Debug-Hook (nur mit ?debug)
+// ============================================================================
+if (DEBUG) {
+  const faceNode = n => { const dx = n.x - P.pos.x, dz = n.z - P.pos.z; P.yaw = Math.atan2(-dx, -dz); P.pitch = 0.22; };
+  const near = (res, zoneIdx) => {
+    const Z = CONFIG.zones[zoneIdx]; const cx = Z.dx * 165, cz = Z.dz * 165; let best = null, bd = 1e9;
+    for (const n of (NODE[res] ? NODE[res].list : [])) { if (!n.alive) continue; const d = Math.hypot(n.x - cx, n.z - cz) - (zoneIdx === 0 ? 0 : 0); if (d < bd) { bd = d; best = n; } } return best;
+  };
+  const go = (x, z) => { P.pos.set(x, heightAt(x, z), z); P.vel.set(0, 0, 0); P.grounded = true; P.zone = zoneOf(x, z); P.hazard = 0; };
+  window.__dbg = {
+    G: () => G, P, UIS, ENV, MN, MET, KR, LAUNCH, nodes, meteorNodes, lamp, hemi, sunL, NODE, PAD, rocket, renderer, scene, camera, MOUSE, keys,
+    goto(x, z) { go(x, z); }, face(yaw, pitch) { P.yaw = yaw; if (pitch !== undefined) P.pitch = pitch; },
+    teleport(id) {
+      const zi = id === 'base' ? -1 : CONFIG.zones.findIndex(z => z.id === id);
+      if (zi < 0) { go(6, 12); P.yaw = Math.PI; P.pitch = 0.3; return; }
+      const res = Object.keys(CONFIG.res).find(r => CONFIG.res[r].zone === zi); const n = near(res, zi);
+      if (!n) { go(CONFIG.zones[zi].dx * 150, CONFIG.zones[zi].dz * 150); return; }
+      const d = Math.hypot(n.x, n.z) || 1; go(n.x - n.x / d * 3, n.z - n.z / d * 3); faceNode(n); return { res, x: n.x, z: n.z };
+    },
+    teleportNode(res) { const n = NODE[res].list.find(q => q.alive && Math.hypot(q.x, q.z) > 30) || NODE[res].list[0]; const d = Math.hypot(n.x, n.z) || 1; go(n.x - n.x / d * 2.6, n.z - n.z / d * 2.6); faceNode(n); return n; },
+    giveAll() { for (const r of RES) { G.store[r] += r === 'stern' ? 200 : 100000; G.disc[r] = true; } },
+    unlockAll() { for (const id in CONFIG.upg) G.lvl[id] = CONFIG.upg[id].costs.length; P.fuel = maxFuel(); P.stamina = maxStamina(); DR.g.visible = true; },
+    buildAll(level) { const types = ['bohrer', 'bohrer', 'farm', 'raff', 'hangar', 'solar', 'solar', 'reaktor']; types.forEach((t, i) => { G.machines[i] = { type: t, level: level || 5, alloy: false }; refreshPad(i); }); },
+    finishParts(n) { G.parts = n === undefined ? CONFIG.rocket.length : n; applyRocketParts(); },
+    setTime(t) { G.dayT = t; }, triggerMeteor(n, z) { startShower(n || 2, z); }, spawnKruemler(a) { a = a === undefined ? 1.0 : a; return spawnKruemler('night', Math.cos(a) * 42, Math.sin(a) * 42, 0); },
+    advance(sec, step) { const s = step || 0.05; for (let t = 0; t < sec; t += s) stepGame(s, s); },
+    hAt: heightAt,
+    lavaSpot() { let best = null, bd = 1e9; for (let x = 100; x < 232; x += 3) for (let z = -150; z < 150; z += 3) { if (zoneOf(x, z) !== 2 || heightAt(x, z) > LAVA_Y - 1.2) continue; for (let k = 0; k < 8; k++) { const a = k * 0.785, sx = x - Math.cos(a) * 9, sz = z - Math.sin(a) * 9; if (zoneOf(sx, sz) !== 2 || heightAt(sx, sz) < LAVA_Y + 1.5 || slopeAt(sx, sz) > 0.5) continue; if (nodes.some(n => (n.x - sx) ** 2 + (n.z - sz) ** 2 < 49)) continue; const d = Math.hypot(sx - 150, sz); if (d < bd) { bd = d; best = { x: sx, z: sz, yaw: Math.atan2(-(x - sx), -(z - sz)) }; } } } return best; },
+    save() { saveGame(); }, noSave(v) { noSave = !!v; }, openWindow(k, a) { openWindow(k, a); }, closeWindow() { closeWindow(); },
+    stats() { const a = FR.times.slice(-120), c = FR.cpu.slice(-120); const avg = x => x.reduce((p, q) => p + q, 0) / Math.max(1, x.length); return { frameMs: avg(a), cpuMs: avg(c), calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries }; },
+    state: { get G() { return G; } }
+  };
+}
+
+</script>
+</body>
+</html>

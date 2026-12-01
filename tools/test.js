@@ -1,0 +1,281 @@
+#!/usr/bin/env node
+// End-to-End-Test für "Gestrandet" (Headless-Chromium via Playwright, three.js lokal aus node_modules).
+// Nutzung: cd tools && node test.js        Ergebnis: Konsole + tools/screenshots/*.png
+const { chromium } = require('playwright');
+const path = require('path'), fs = require('fs');
+const HTML = 'file://' + path.join(__dirname, '..', 'gestrandet.html') + '?debug';
+const THREE_JS = path.join(__dirname, 'node_modules', 'three', 'build', 'three.min.js');
+const SHOTS = path.join(__dirname, 'screenshots');
+fs.mkdirSync(SHOTS, { recursive: true });
+
+const errors = [], log = [], checks = [];
+const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null;   // z.B. ONLY=Zonen,Meteor node test.js
+let st = null, st2 = null;
+const run = n => !ONLY || n === 'Laden' || n === 'Start' || ONLY.includes(n);
+const ok = (name, cond, extra) => { checks.push({ name, ok: !!cond }); console.log((cond ? '  OK   ' : '  FAIL ') + name + (extra !== undefined ? '  [' + extra + ']' : '')); };
+
+(async () => {
+  const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] });
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
+  const page = await ctx.newPage();
+  await page.route('**/three.min.js', r => r.fulfill({ path: THREE_JS, contentType: 'application/javascript' }));
+  page.on('console', m => { if (m.type() === 'error') errors.push('console.error: ' + m.text()); });
+  page.on('pageerror', e => errors.push('pageerror: ' + e.message + ' ' + (e.stack || '').split('\n').slice(0, 3).join(' | ')));
+  page.on('requestfailed', r => errors.push('requestfailed: ' + r.url()));
+  page.on('response', r => { if (r.status() >= 400) errors.push('http ' + r.status() + ': ' + r.url()); });
+  page.on('dialog', d => { errors.push('dialog: ' + d.message()); d.dismiss(); });
+
+  const E = (fn, arg) => page.evaluate(fn, arg);
+  const frames = n => E(n => new Promise(res => { let c = 0; const f = () => { if (++c >= n) res(); else requestAnimationFrame(f); }; requestAnimationFrame(f); }), n || 3);
+  const shot = async (name, n) => { await frames(n || 4); await page.screenshot({ path: path.join(SHOTS, name + '.png') }); console.log('  shot ' + name); };
+  const dbg = (code, arg) => E(new Function('arg', 'const d = window.__dbg; return (' + code + ')'), arg);
+  const press = async (key, ms) => { await page.keyboard.down(key); await page.waitForTimeout(ms || 80); await page.keyboard.up(key); };
+  const winKind = () => dbg('d.UIS.win');
+  const gstate = () => dbg('JSON.parse(JSON.stringify({ store: d.G().store, pack: d.G().pack, lvl: d.G().lvl, machines: d.G().machines, parts: d.G().parts, stats: d.G().stats, launched: d.G().launched, tower: d.G().tower }))');
+
+  if (run('Laden')) {
+  console.log('== Laden');
+  await page.goto(HTML);
+  await page.waitForFunction(() => window.__dbg && !document.getElementById('playBtn').disabled, null, { timeout: 60000 });
+  await shot('00_start', 3);
+
+  }
+  if (run('Start')) {
+  console.log('== Start & Intro');
+  await page.click('#playBtn');
+  await page.waitForTimeout(500);
+  ok('Intro-Fenster offen', (await winKind()) === 'intro');
+  await shot('01_intro', 3);
+  await page.click('#wincard .btn.pri');
+  await page.waitForTimeout(600);
+  ok('Fenster geschlossen', (await winKind()) === null);
+  const lockMode = await dbg('({ locked: d.UIS.locked, noLock: d.UIS.noLock, paused: d.UIS.paused })');
+  console.log('  Pointer-Lock-Modus:', JSON.stringify(lockMode));
+  ok('Spiel läuft (nicht pausiert)', !lockMode.paused);
+
+  }
+  if (run('Basis')) {
+  console.log('== Basis (Tag) + Bewegung');
+  await dbg('d.teleport("base")'); await dbg('d.setTime(0.12)');
+  await dbg('d.face(0.25, 0.28)'); await dbg('d.buildAll(4)'); await dbg('d.finishParts(3)');
+  await shot('02_base_day', 8);
+  const p0 = await dbg('({ x: d.P.pos.x, z: d.P.pos.z })');
+  await page.keyboard.down('KeyW'); await page.keyboard.down('ShiftLeft'); await page.waitForTimeout(1500); await page.keyboard.up('ShiftLeft'); await page.keyboard.up('KeyW');
+  const p1 = await dbg('({ x: d.P.pos.x, z: d.P.pos.z, st: d.P.stamina })');
+  ok('WASD bewegt den Spieler', Math.hypot(p1.x - p0.x, p1.z - p0.z) > 1, Math.hypot(p1.x - p0.x, p1.z - p0.z).toFixed(1) + ' m');
+  const y0 = await dbg('d.P.yaw'); await E(() => window.dispatchEvent(new MouseEvent('mousemove', { movementX: 60, movementY: 10 }))); await page.mouse.move(640, 360); await page.mouse.move(700, 350, { steps: 3 });
+  ok('Maus dreht die Kamera', Math.abs((await dbg('d.P.yaw')) - y0) > 0.01);
+  await page.keyboard.down('Space'); await page.waitForTimeout(100); await page.keyboard.up('Space');
+
+  }
+  if (run('Abbauen')) {
+  console.log('== Abbauen (Stein), Timing-Ring, Rucksack');
+  await page.mouse.move(640, 360); await dbg('d.G().pack.stein = 0'); const nd = await dbg('(function(){ const n = d.teleportNode("stein"); return { x: n.x, z: n.z }; })()');
+  await page.mouse.down({ button: 'left' });
+  await page.waitForFunction(() => window.__dbg.MN.ringT > 0.45 && window.__dbg.MN.ringT < 0.68 && window.__dbg.MN.target, null, { timeout: 15000 });
+  await E(() => { window.__hold = setInterval(() => { window.__dbg.MN.ringT = 0.38; }, 4); });
+  await shot('03_mining_ring', 2);
+  await E(() => clearInterval(window.__hold));
+  await E(() => { window.__dbg.MN.ringT = 0.72; const c = document.getElementById('gl'); c.dispatchEvent(new MouseEvent('mousedown', { button: 2, bubbles: true })); window.__dbg.advance(0.05); });
+  await page.waitForTimeout(200);
+  const perf = await dbg('d.G().stats.perfect');
+  ok('RMB-Timingtreffer zählt als PERFEKT', perf >= 1, perf);
+  await shot('04_mining_perfect', 1);
+  await dbg('d.advance(8)'); await page.mouse.up({ button: 'left' });
+  ok('Stein im Rucksack', (await dbg('d.G().pack.stein')) > 0, await dbg('d.G().pack.stein'));
+  // Rucksack voll -> Abbau blockiert
+  await dbg('d.teleportNode("erz")'); await dbg('(function(){ const g = d.G(); g.pack.stein = 0; g.pack.erz = 0; g.pack.faser = 0; g.pack.erz = 20; return 0; })()');
+  await page.mouse.down({ button: 'left' }); await dbg('d.advance(2)');
+  ok('Hinweis „Rucksack voll“', /Rucksack voll/.test(await E(() => document.getElementById('hint').textContent)));
+  await page.mouse.up({ button: 'left' });
+
+  }
+  if (run('Abliefern')) {
+  console.log('== Abliefern am Lager');
+  await dbg('d.goto(11, 4)'); await dbg('d.face(-1.5, 0.3)'); await page.waitForTimeout(400);
+  const before = await dbg('d.G().store.stein + d.G().store.erz');
+  const promptTxt = await E(() => document.getElementById('prompt').textContent);
+  ok('Prompt am Lager', /Lager/.test(promptTxt), promptTxt);
+  await press('KeyE'); await page.waitForTimeout(300);
+  const after = await dbg('d.G().store.stein + d.G().store.erz');
+  ok('Abliefern erhöht Lager', after > before, before + ' -> ' + after);
+  await shot('05_deposit', 3);
+
+  }
+  if (run('Stationen')) {
+  console.log('== Stationen');
+  await dbg('d.giveAll()');
+  const stations = [['werk', -13, 4, 0.4], ['labor', 0, 16, 0], ['rampe', 8, -8, 0.3], ['tower', -32, -23, 0.5]];
+  for (const [id, x, z, yaw] of stations) {
+    await dbg('d.goto(' + x + ',' + z + ')'); await dbg('d.face(' + yaw + ', 0.3)'); await page.waitForTimeout(300);
+    await press('KeyE'); await page.waitForTimeout(400);
+    ok('Fenster ' + id, (await winKind()) === id, await winKind());
+    await shot('06_window_' + id, 3);
+    if (id === 'werk') { // Kauf testen
+      const lv0 = await dbg('d.G().lvl.cap'); await page.click('#wincard .item:first-child .btn.pri'); await page.waitForTimeout(250);
+      ok('Kauf (Rucksack) erhöht Stufe', (await dbg('d.G().lvl.cap')) === lv0 + 1);
+    }
+    if (id === 'rampe') { const p0 = await dbg('d.G().parts'); await dbg('d.finishParts(0)'); await dbg('d.openWindow("rampe")'); await page.waitForTimeout(200); await page.click('#wincard [data-act=buyPart]'); await page.waitForTimeout(250); ok('Raketenteil einbauen', (await dbg('d.G().parts')) === 1); await dbg('d.finishParts(3)'); }
+    if (id === 'tower') { await page.click('#wincard [data-act=buyTower]'); await page.waitForTimeout(250); ok('Signalturm repariert', await dbg('d.G().tower')); }
+    await press('KeyE'); await page.waitForTimeout(300);
+    ok('E schließt Fenster ' + id, (await winKind()) === null);
+  }
+  // Bauplatz
+  await dbg('(function(){ for (let i=0;i<8;i++){ d.G().machines[i]=null; } d.PAD.forEach(p=>{ if (p.mach){ d.scene.remove(p.mach.g); p.mach=null; } p.mark.visible=true; p.base.visible=false; p.type=null; }); return 0; })()');
+  await dbg('d.goto(' + 22 + ',' + 9 + ')'); await dbg('d.face(-1.9, 0.3)'); await page.waitForTimeout(300);
+  console.log('  diag:', JSON.stringify(await dbg('({ near: d.P.near && d.P.near.label(), paused: d.UIS.paused, win: d.UIS.win, locked: d.UIS.locked, pos: [d.P.pos.x, d.P.pos.z], ko: d.P.ko })')));
+  await press('KeyE'); await page.waitForTimeout(400);
+  ok('Bauplatz-Fenster', (await winKind()) === 'pad', await winKind()); await shot('07_window_pad', 3);
+  await page.click('#wincard [data-act=build][data-t=bohrer]'); await page.waitForTimeout(300);
+  ok('Bohrer gebaut', await dbg('d.G().machines.some(m => m && m.type === "bohrer")'));
+  await shot('08_window_pad_built', 3);
+  await press('KeyE'); await page.waitForTimeout(300);
+
+  }
+  if (run('Karte')) {
+  console.log('== Karte');
+  await press('KeyM'); await page.waitForTimeout(300);
+  ok('Karte offen', !(await E(() => document.getElementById('map').classList.contains('hidden')))); await shot('09_map', 3);
+  await press('KeyM'); await page.waitForTimeout(300);
+  ok('Karte geschlossen', await E(() => document.getElementById('map').classList.contains('hidden')));
+
+  }
+  if (run('Zonen')) {
+  console.log('== Zonen (Tag/Nacht)');
+  await dbg('d.unlockAll()'); await dbg('d.buildAll(5)');
+  const zones = ['krater', 'frost', 'glut', 'sumpf', 'schatten'];
+  for (const z of zones) {
+    await dbg('d.teleport("' + z + '")'); await dbg('d.setTime(0.2)'); await page.waitForTimeout(700);
+    await dbg('d.advance(0.2)');
+    await shot('10_zone_' + z + '_day', 8);
+    ok('Zone ' + z + ' erreicht', (await dbg('d.P.zone')) === zones.indexOf(z), await dbg('d.P.zone'));
+  }
+  const lv = await dbg('d.lavaSpot()');
+  if (lv) { await dbg('d.goto(' + lv.x + ',' + lv.z + ')'); await dbg('d.face(' + lv.yaw + ', 0.22)'); await dbg('d.setTime(0.2)'); await page.waitForTimeout(500); await shot('10_zone_glut_lava', 8); }
+  for (const z of ['frost', 'schatten', 'krater']) {
+    await dbg('d.teleport("' + z + '")'); await dbg('d.setTime(0.82)'); await page.waitForTimeout(700);
+    await shot('11_zone_' + z + '_night', 8);
+  }
+  }
+  if (run('Jetpack/Plateau-Zugang')) {
+  console.log('== Jetpack/Plateau-Zugang');
+  await dbg('(function(){ d.G().lvl.jetpack = 0; d.goto(-82, 0); d.face(Math.PI/2, 0.3); return 0; })()');
+  await page.keyboard.down('KeyW'); await dbg('d.advance(4)'); await page.keyboard.up('KeyW');
+  const walk = await dbg('({ x: d.P.pos.x, y: d.P.pos.y })');
+  ok('Plateau ohne Jetpack nicht zu Fuß erreichbar', walk.x > -100 && walk.y < 6, JSON.stringify(walk));
+  await dbg('(function(){ d.G().lvl.jetpack = 1; d.G().lvl.tank = 0; d.P.fuel = 4.5; d.goto(-82, 0); d.face(Math.PI/2, 0.3); d.setTime(0.2); return 0; })()');
+  await page.keyboard.down('Space'); await dbg('d.advance(2)'); await page.keyboard.down('KeyW'); await dbg('d.advance(2)'); await page.keyboard.up('Space'); await dbg('d.advance(3)'); await page.keyboard.up('KeyW');
+  const fly = await dbg('({ x: d.P.pos.x, y: d.P.pos.y })');
+  ok('Mit Jetpack aufs Plateau', fly.y > 13 && fly.x < -100, JSON.stringify(fly));
+  await shot('12_jetpack_plateau', 4);
+
+  }
+  if (run('Gefahr')) {
+  console.log('== Gefahr (Frost ohne Thermoanzug)');
+  await dbg('(function(){ d.unlockAll(); d.G().lvl.thermo = 0; d.G().lvl.resist = 0; d.setTime(0.2); d.teleport("frost"); d.G().pack.stein = 10; d.G().pack.erz = 4; return 0; })()');
+  await dbg('d.advance(4.2)'); await shot('12b_hazard_frost', 5);
+  const hz = await dbg('d.P.hazard'); ok('Gefahrenanzeige füllt sich', hz > 0.4, hz.toFixed(2));
+  await dbg('d.advance(5.4)'); await page.waitForTimeout(300);
+  ok('Ohnmacht: Rücksetzen zur Basis + 50 % Verlust', (await dbg('d.P.zone')) === 0 && (await dbg('d.G().pack.stein + d.G().pack.erz')) <= 8, await dbg('d.G().pack.stein + d.G().pack.erz'));
+  await dbg('d.advance(0.5)');
+  }
+  if (run('Meteor')) {
+  console.log('== Meteor');
+  await dbg('d.teleport("base")'); await dbg('d.setTime(0.15)'); await dbg('d.G().lvl.magnet = 0'); await dbg('d.G().lvl.jetpack = 1');
+  await dbg('d.triggerMeteor(2, 0)'); await dbg('d.advance(1.5)'); await shot('13a_meteor_incoming', 4);
+  await dbg('(function(){ let g = 0; while (d.MET.falling.length > 1 && g++ < 400) d.advance(0.1); d.advance(0.15); return 0; })()');
+  const cr0 = await dbg('d.meteorNodes.map(n => ({ x: n.x, z: n.z }))');
+  if (cr0.length) { const c0 = cr0[0], d0 = Math.hypot(c0.x, c0.z) || 1; await dbg('d.goto(' + (c0.x - c0.x / d0 * 13) + ',' + (c0.z - c0.z / d0 * 13) + ')'); await dbg('d.face(Math.atan2(' + (-(c0.x / d0)) + ',' + (-(c0.z / d0)) + '), 0.5)'); await shot('13_meteor_impact', 1); }
+  await dbg('d.advance(6)');
+  const cr = await dbg('d.meteorNodes.map(n => ({ x: n.x, z: n.z }))');
+  ok('Einschlagskrater (Sternmetall-Knoten) entstanden', cr.length >= 1, cr.length);
+  if (cr.length) {
+    const c0 = cr[0]; const d = Math.hypot(c0.x, c0.z) || 1;
+    await dbg('d.goto(' + (c0.x - c0.x / d * 9) + ',' + (c0.z - c0.z / d * 9) + ')'); await dbg('d.face(Math.atan2(' + (-(c0.x / d)) + ',' + (-(c0.z / d)) + '), 0.35)');
+    await dbg('d.advance(0.5)');
+    await dbg('d.goto(' + (c0.x - c0.x / d * 2.6) + ',' + (c0.z - c0.z / d * 2.6) + ')'); await dbg('d.face(Math.atan2(' + (-(c0.x / d)) + ',' + (-(c0.z / d)) + '), 0.25)'); await dbg('d.advance(0.3)');
+    const st0 = await dbg('d.G().pack.stern'); await page.mouse.down({ button: 'left' }); await dbg('d.advance(14)'); await page.mouse.up({ button: 'left' });
+    ok('Sternmetall von Meteorit abgebaut', (await dbg('d.G().pack.stern')) > st0, await dbg('d.G().pack.stern'));
+  }
+  ok('Meteor-Timer aktiv', await dbg('d.G().meteorIn > 0'));
+
+  }
+  if (run('Krümler')) {
+  console.log('== Krümler');
+  await dbg('d.teleport("base")'); await dbg('d.setTime(0.84)'); await dbg('d.G().store.stein = 500');
+  await dbg('d.goto(8, 12)'); await dbg('d.face(-2.7, 0.3)');
+  await dbg('d.spawnKruemler(0.6)'); await dbg('d.spawnKruemler(1.1)'); await dbg('d.spawnKruemler(1.6)');
+  const kr0 = await dbg('d.KR.list.length');
+  await dbg('d.advance(5.5)'); await page.waitForTimeout(300); await shot('14_kruemler', 6);
+  await dbg('d.advance(9)');
+  ok('Krümler existieren', kr0 >= 2, kr0);
+  await dbg('d.G().lvl.shock = 1'); await dbg('d.P.shockCd = 0'); await press('KeyF'); await page.waitForTimeout(300);
+  ok('Schockpuls löst Cooldown aus', (await dbg('d.P.shockCd')) > 3);
+
+  }
+  if (run('Speichern')) {
+  console.log('== Speichern & Neuladen');
+  await dbg('d.setTime(0.2)'); await dbg('d.buildAll(4)'); await dbg('d.G().store.eis = 777'); await dbg('d.save()');
+  const sBefore = await gstate();
+  await page.reload(); await page.waitForFunction(() => window.__dbg && !document.getElementById('playBtn').disabled, null, { timeout: 60000 });
+  const sAfter = await gstate();
+  ok('Lager nach Reload erhalten', Math.abs(sAfter.store.eis - 777) < 2, sAfter.store.eis);
+  ok('Maschinen nach Reload erhalten', JSON.stringify(sAfter.machines) === JSON.stringify(sBefore.machines));
+  ok('Upgrades nach Reload erhalten', JSON.stringify(sAfter.lvl) === JSON.stringify(sBefore.lvl));
+  // Offline-Fortschritt: Speicherstand beim nächsten Laden um 10 Minuten zurückdatieren (vor dem Spielskript)
+  await dbg('d.noSave(true)');
+  await E(() => { const k = 'gestrandet_save_v1', s = JSON.parse(localStorage.getItem(k)); s.savedAt = Date.now() - 600000; s.introSeen = true; localStorage.setItem(k, JSON.stringify(s)); });
+  await page.goto(HTML); await page.waitForFunction(() => window.__dbg && !document.getElementById('playBtn').disabled, null, { timeout: 60000 });
+  await page.click('#playBtn'); await page.waitForTimeout(700);
+  const w = await winKind(); ok('„Während du weg warst…“-Fenster', w === 'offline', w);
+  await shot('15_offline', 3);
+  await page.click('#wincard .btn.pri'); await page.waitForTimeout(400);
+
+  }
+  if (run('Pause')) {
+  console.log('== Pause & Neues Spiel');
+  await E(() => document.exitPointerLock()); await page.waitForTimeout(500);
+  ok('Pause-Overlay erscheint beim Verlassen des Pointer-Lock', await E(() => !document.getElementById('pause').classList.contains('hidden')));
+  await shot('16_pause', 2);
+  await page.click('#newBtn'); await page.waitForTimeout(300);
+  ok('Bestätigungsfenster „Neues Spiel“', (await winKind()) === 'confirmNew'); await shot('17_confirm_new', 2);
+  await page.click('#wincard [data-act=close]'); await page.waitForTimeout(300);
+  if (await E(() => !document.getElementById('pause').classList.contains('hidden'))) { await page.click('#resumeBtn'); await page.waitForTimeout(500); }
+  ok('Fortsetzen blendet Pause aus', await E(() => document.getElementById('pause').classList.contains('hidden')));
+
+  }
+  if (run('Leistung')) {
+  console.log('== Leistung (Basis, 8 Maschinen)');
+  await dbg('d.teleport("base")'); await dbg('d.buildAll(8)'); await dbg('d.setTime(0.2)'); await dbg('d.face(0.2, 0.3)'); await page.waitForTimeout(4000);
+  st = await dbg('d.stats()'); console.log('  Frame-Zeit:', JSON.stringify(st));
+  await dbg('d.teleport("frost")'); await page.waitForTimeout(3000); st2 = await dbg('d.stats()'); console.log('  Frame-Zeit (Frost):', JSON.stringify(st2));
+
+  }
+  if (run('Raketenstart')) {
+  console.log('== Raketenstart');
+  await dbg('d.giveAll()'); await dbg('d.unlockAll()'); await dbg('d.finishParts(5)'); await dbg('d.setTime(0.3)');
+  await dbg('d.goto(8, -8)'); await dbg('d.face(0.3, 0.3)'); await page.waitForTimeout(300);
+  await press('KeyE'); await page.waitForTimeout(400);
+  await shot('18_rampe_complete', 3);
+  await page.click('#wincard [data-act=buyLaunch]'); await page.waitForTimeout(300);
+  ok('Startsequenz gekauft', await dbg('d.G().launchPaid'));
+  await page.click('#wincard [data-act=startLaunch]'); await page.waitForTimeout(500);
+  ok('Countdown läuft', await dbg('d.LAUNCH.active'));
+  await dbg('d.advance(6.5)'); await shot('19_launch_countdown', 6);
+  await dbg('d.advance(5)'); await shot('20_launch_liftoff', 6);
+  await dbg('d.advance(5)'); await page.waitForTimeout(500);
+  const kind = await winKind(); ok('Siegbildschirm', kind === 'end', kind);
+  await shot('21_victory', 3);
+  ok('Spiel als gestartet markiert', await dbg('d.G().launched'));
+  await page.click('#wincard [data-act=resume]'); await page.waitForTimeout(300);
+  }
+
+  console.log('\n== Ergebnis');
+  const failed = checks.filter(c => !c.ok);
+  console.log('Prüfungen:', checks.length - failed.length + '/' + checks.length, 'bestanden');
+  console.log('Konsolenfehler/pageerror/failed requests:', errors.length);
+  errors.forEach(e => console.log('  !', e));
+  fs.writeFileSync(path.join(__dirname, 'test-result.json'), JSON.stringify({ checks, errors, frame: st, frameFrost: st2 }, null, 1));
+  await browser.close();
+  process.exit(errors.length || failed.length ? 1 : 0);
+})().catch(e => { console.error('TEST-ABSTURZ', e); process.exit(2); });
