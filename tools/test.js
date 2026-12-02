@@ -60,7 +60,7 @@ const ok = (name, cond, extra) => { checks.push({ name, ok: !!cond }); console.l
   await dbg('d.face(0.25, 0.28)'); await dbg('d.buildAll(4)'); await dbg('d.finishParts(3)');
   await shot('02_base_day', 8);
   const p0 = await dbg('({ x: d.P.pos.x, z: d.P.pos.z })');
-  await page.keyboard.down('KeyW'); await page.keyboard.down('ShiftLeft'); await page.waitForTimeout(1500); await page.keyboard.up('ShiftLeft'); await page.keyboard.up('KeyW');
+  await page.keyboard.down('KeyW'); await page.keyboard.down('ShiftLeft'); await dbg('d.advance(1.5)'); await page.keyboard.up('ShiftLeft'); await page.keyboard.up('KeyW');
   const p1 = await dbg('({ x: d.P.pos.x, z: d.P.pos.z, st: d.P.stamina })');
   ok('WASD bewegt den Spieler', Math.hypot(p1.x - p0.x, p1.z - p0.z) > 1, Math.hypot(p1.x - p0.x, p1.z - p0.z).toFixed(1) + ' m');
   const y0 = await dbg('d.P.yaw'); await E(() => window.dispatchEvent(new MouseEvent('mousemove', { movementX: 60, movementY: 10 }))); await page.mouse.move(640, 360); await page.mouse.move(700, 350, { steps: 3 });
@@ -237,6 +237,18 @@ const ok = (name, cond, extra) => { checks.push({ name, ok: !!cond }); console.l
   await E(() => document.exitPointerLock()); await page.waitForTimeout(500);
   ok('Pause-Overlay erscheint beim Verlassen des Pointer-Lock', await E(() => !document.getElementById('pause').classList.contains('hidden')));
   await shot('16_pause', 2);
+  // Grafik-Einstellung (Niedrig / Mittel / Hoch) im Pause-Menü
+  ok('Grafik-Schalter im Pause-Menü', await E(() => document.querySelectorAll('#pause #gfxBtns [data-q]').length === 3));
+  const gfx0 = await dbg('d.QUAL().id'); ok('Standard-Grafik ist „Hoch“', gfx0 === 'high', gfx0);
+  for (const q of ['mid', 'low', 'high']) {
+    await page.click('#pause #gfxBtns [data-q=' + q + ']'); await page.waitForTimeout(500);
+    const info = await dbg('({ q: d.QUAL().id, gfx: d.G().gfx, shadow: d.sunL.castShadow, bloom: d.POST.on, pr: d.renderer.getPixelRatio(), saved: JSON.parse(localStorage.getItem("gestrandet_save_v1")).gfx, ls: localStorage.getItem("gestrandet_gfx") })');
+    ok('Grafik „' + q + '“ gesetzt & gespeichert', info.q === q && info.gfx === q && info.saved === q && info.ls === q, JSON.stringify(info));
+    if (q === 'low') ok('Niedrig: keine Schatten/Bloom', !info.shadow && !info.bloom);
+    if (q === 'mid') ok('Mittel: Schatten ohne Bloom', info.shadow && !info.bloom);
+    if (q === 'high') ok('Hoch: Schatten + Bloom', info.shadow && info.bloom);
+    await shot('16b_gfx_' + q, 3);
+  }
   await page.click('#newBtn'); await page.waitForTimeout(300);
   ok('Bestätigungsfenster „Neues Spiel“', (await winKind()) === 'confirmNew'); await shot('17_confirm_new', 2);
   await page.click('#wincard [data-act=close]'); await page.waitForTimeout(300);
