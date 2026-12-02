@@ -2671,7 +2671,7 @@ function updateMeteors(dt, t) {
     if (u >= 1) { impactMeteor(f); MET.falling.splice(i, 1); }
   }
   for (let i = meteorNodes.length - 1; i >= 0; i--) {
-    const n = meteorNodes[i]; n.life -= dt; n.obj.visible = n.life > 10 || Math.sin(t * 14) > -0.3; if (n.beam) { n.beam.material.opacity = 0.38 + Math.sin(t * 5) * 0.14; n.beam.visible = n.obj.visible; }
+    const n = meteorNodes[i]; n.life -= dt; n.obj.visible = n.life > 10 || Math.sin(t * 14) > -0.3; if (n.beam) { const bd = Math.hypot(P.pos.x - n.x, P.pos.z - n.z); n.beam.material.opacity = (0.38 + Math.sin(t * 5) * 0.14) * Math.min(1, Math.max(0.04, (bd - 4) / 22)); n.beam.visible = n.obj.visible; }
     if (n.life <= 0) { toast('Ein Meteorit ist verglüht.', 'info'); removeMeteorNode(n); continue; }
     const mg = upgVal('magnet'); if (mg > 0 && n.alive && Math.hypot(n.x - P.pos.x, n.z - P.pos.z) < mg && packCount() < packCap()) { const y = CONFIG.res.stern.node.yield; giveToPack('stern', y, n.x, n.y + 1.5, n.z, true); pAdd.burst(n.x, n.y + 1, n.z, 20, 6, 0.8, 0.3, '#ffee88', 4); SFX.perfect(2); removeMeteorNode(n); G.stats.meteors++; i = Math.min(i, meteorNodes.length); continue; }
     HALO.size(n.halo, n.obj.visible ? 8 : 0); if (Math.random() < dt * 6) pAdd.emit(n.x + (Math.random() - 0.5), n.y + 0.5, n.z + (Math.random() - 0.5), 0, 1.5, 0, 1, 0.25, '#ffe27a', 0, 0, 0);
