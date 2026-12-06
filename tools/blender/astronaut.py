@@ -231,7 +231,8 @@ def attach_bone(obj, arm, bone):
     obj.matrix_parent_inverse = pm.inverted(); bpy.context.view_layer.update()
 
 # ------------------------------------------------------------------ Torso-Oberflaeche (fuer Gurte)
-T_SECS = [(1.04, 0.185, 0.125), (1.10, 0.195, 0.132), (1.20, 0.215, 0.142), (1.33, 0.232, 0.152), (1.42, 0.225, 0.148), (1.48, 0.17, 0.115)]
+TS = 1.07
+T_SECS = [(z, rx * TS, ry * TS) for z, rx, ry in [(1.04, 0.185, 0.125), (1.10, 0.195, 0.132), (1.20, 0.215, 0.142), (1.33, 0.232, 0.152), (1.42, 0.225, 0.148), (1.48, 0.17, 0.115)]]
 T_N = 3.0
 def _tr(z):
     for a, b in zip(T_SECS, T_SECS[1:]):
@@ -281,8 +282,10 @@ def build_model(arm):
     # ===== Bauch =====
     C(loft([(0.98, 0.185, 0.125), (1.04, 0.188, 0.128), (1.10, 0.19, 0.13), (1.14, 0.195, 0.132)], seg=20, sq=2.6), 'spine', 'Suit')
     C(loft([(1.045, 0.178, 0.12), (1.06, 0.18, 0.123), (1.075, 0.178, 0.12)], seg=20, sq=2.6), 'spine', 'Joint')
+    for zz in (1.0, 1.1):
+        C(loft([(zz - 0.012, 0.19, 0.133), (zz, 0.201, 0.141), (zz + 0.012, 0.19, 0.133)], seg=20, sq=2.6), 'spine', 'Suit')
     # ===== Brust =====
-    C(loft([(1.09, 0.19, 0.128), (1.10, 0.195, 0.132), (1.20, 0.215, 0.142), (1.33, 0.232, 0.152), (1.42, 0.225, 0.148), (1.48, 0.17, 0.115)], seg=22, sq=T_N, r1=0.025), 'chest', 'Suit')
+    C(loft([(1.09, 0.19 * TS, 0.128 * TS)] + T_SECS[1:], seg=22, sq=T_N, r1=0.025), 'chest', 'Suit')
     # Gurtzeug (Schulter -> Guertel), V-foermig
     for s in (1, -1):
         zs = [1.455, 1.40, 1.33, 1.25, 1.17, 1.10, 1.03]
@@ -447,7 +450,7 @@ def build_model(arm):
     for s, sfx in ((1, '.L'), (-1, '.R')):
         X = s * 0.31
         C(ell((0.075, 0.08, 0.075), (s * 0.30, 0, 1.40), seg=14, rings=9), 'shoulder' + sfx, 'Joint')            # Schultergelenk
-        C(loft([(1.43, 0.095, 0.092, X, 0), (1.34, 0.092, 0.09, X, 0), (1.21, 0.08, 0.078, X, 0), (1.13, 0.072, 0.07, X, 0)], seg=16, r0=0.03), 'upper_arm' + sfx, 'Suit')
+        C(loft([(1.43, 0.102, 0.1, X, 0), (1.34, 0.1, 0.098, X, 0), (1.21, 0.088, 0.086, X, 0), (1.13, 0.076, 0.074, X, 0)], seg=16, r0=0.03), 'upper_arm' + sfx, 'Suit')
         # Schulterpanzer (orange) + Sicke
         C(sbox((0.125, 0.13, 0.045), (s * 0.355, 0.0, 1.455), (0, s * 0.62, 0), bev=0.016, taper=(0.9, 0.95), sub=0), 'upper_arm' + sfx, 'Accent')
         C(sbox((0.12, 0.125, 0.026), (s * 0.372, 0.0, 1.44), (0, s * 0.78, 0), bev=0.008), 'upper_arm' + sfx, 'Joint')
@@ -462,7 +465,7 @@ def build_model(arm):
         C(sbox((0.026, 0.06, 0.12), (X + s * 0.066, 0.0, 0.99), (0, 0, 0), bev=0.008), 'forearm' + sfx, 'Accent')        # Aussenplatte
         C(sbox((0.07, 0.03, 0.12), (X, -0.052, 1.0), (0, 0, 0), bev=0.008), 'forearm' + sfx, 'Accent')                       # Vorderplatte
         C(loft([(0.925, 0.066, 0.064, X, 0), (0.905, 0.07, 0.068, X, 0), (0.88, 0.067, 0.065, X, 0)], seg=16), 'forearm' + sfx, 'Joint')   # Manschette
-        C(loft([(0.89, 0.073, 0.071, X, 0), (0.875, 0.073, 0.071, X, 0)], seg=16), 'forearm' + sfx, 'Gear')
+        C(loft([(0.915, 0.074, 0.072, X, 0), (0.895, 0.078, 0.076, X, 0), (0.865, 0.077, 0.075, X, 0)], seg=16), 'forearm' + sfx, 'Accent')
         if s == 1:   # Geraet am linken Unterarm
             C(sbox((0.022, 0.058, 0.075), (X + 0.075, 0.0, 1.0), bev=0.006), 'forearm' + sfx, 'Joint')
             C(sbox((0.012, 0.03, 0.045), (X + 0.087, 0.0, 1.0), bev=0.004), 'forearm' + sfx, 'Glow')
@@ -521,6 +524,7 @@ def build_model(arm):
             C(sbox((0.004, 0.013, 0.012), c + V((t * w * 0.9, 0, h * 0.43)), rot, bev=0.001, seg=1), bone, 'Joint')
             C(sbox((0.004, 0.013, 0.012), c + V((t * w * 0.9, 0, -h * 0.43)), rot, bev=0.001, seg=1), bone, 'Joint')
     patch('thigh.R', V((-0.115, -0.108, 0.70)), 0.085, 0.085, (0.05, 0, 0.08))
+    patch('shin.L', V((0.115, -0.093, 0.31)), 0.07, 0.07, (-0.05, 0, -0.1))
     patch('thigh.L', V((0.2, 0.0, 0.64)), 0.08, 0.075, (0, 1.571, 0))
 
     # ===== Rucksack =====
@@ -642,10 +646,10 @@ def tint_vertex_colors(ob, matnames=None):
         co = mw @ v.co
         d = 0.0
         if k > 0:
-            low = max(0.0, (0.55 - co.z) / 0.55) ** 1.5
+            low = max(0.0, (0.75 - co.z) / 0.75) ** 1.3
             n = (math.sin(co.x * 41 + co.z * 17) * math.sin(co.y * 37 - co.z * 23) + math.sin(co.z * 53 + co.x * 29)) * 0.5
             n = max(0.0, n) ** 2
-            d = k * (0.34 * low + 0.20 * n)
+            d = k * (0.46 * low + 0.22 * n)
             if co.z < 1.0 and abs(co.x) > 0.02 and mn in ('Suit',): d += 0.06 * k * max(0, math.sin(co.z * 90 + co.x * 13))
         d = min(d, 0.62)
         r, g, b = 1 - d * 0.35, 1 - d * 0.55, 1 - d * 0.78
