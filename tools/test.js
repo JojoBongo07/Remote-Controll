@@ -270,10 +270,12 @@ const ok = (name, cond, extra) => { checks.push({ name, ok: !!cond }); console.l
   await dbg('d.G().pack.stein = 9'); await dbg('d.advance(0.3)');
   await camAt(Math.PI, 3.6, 0.12); await shot('30_astro_front', 6);
   await camAt(Math.PI, 4.2, 0.2); await shot('31_astro_back', 6);
+  await dbg('(function(){ CONFIG.upg.speed.values[0] = 3.0; d.G().lvl.speed = 0; return 0; })()');
   const seen = new Set(); await page.keyboard.down('KeyW');
   for (let i = 0; i < 30; i++) { await dbg('d.advance(0.05)'); seen.add(await clip()); }
-  ok('Clip Walk beim Anlaufen, Run bei Reisetempo', seen.has('Walk') && (await clip()) === 'Run', [...seen].join('>') + ' v=' + (await dbg('d.P.speedXZ')).toFixed(1));
+  ok('Clip Walk bei langsamem Tempo (3 m/s), Walk-Rate skaliert', (await clip()) === 'Walk' && (await dbg('d.PM.glb.A.Walk.timeScale')) > 0.9, [...seen].join('>') + ' v=' + (await dbg('d.P.speedXZ')).toFixed(1));
   await camAt(0.0, 4.4, 0.18); await shot('32_astro_walk', 3);
+  await dbg('(function(){ CONFIG.upg.speed.values[0] = 5.2; return 0; })()');
   await page.keyboard.down('ShiftLeft'); await dbg('d.advance(1.2)');
   ok('Clip Run beim Sprinten', (await clip()) === 'Run' && (await dbg('d.PM.glb.A.Run.timeScale')) > 1.2, (await clip()) + ' ts=' + (await dbg('d.PM.glb.A.Run.timeScale')).toFixed(2));
   await shot('32b_astro_run', 3);
@@ -286,7 +288,7 @@ const ok = (name, cond, extra) => { checks.push({ name, ok: !!cond }); console.l
   // Abbau im Stand
   await dbg('d.teleportNode("stein")'); await dbg('d.G().pack.stein = 0'); await page.mouse.move(640, 360); await dbg('d.advance(0.5)');
   await page.mouse.down({ button: 'left' }); await page.waitForFunction(() => window.__dbg.MN.beamOn, null, { timeout: 15000 }).catch(() => {}); await dbg('d.advance(0.8)');
-  ok('Clip Mine beim Abbauen', (await clip()) === 'Mine', await clip());
+  ok('Clip Mine beim Abbauen', (await clip()) === 'Mine', (await clip()) + ' ' + (await dbg('JSON.stringify({ beam: d.MN.beamOn, tg: !!d.MN.target, v: d.P.speedXZ, g: d.P.grounded, pack: d.G().pack })')));
   ok('Abbau-Strahl startet am ToolTip', await dbg('(function(){ const w = new THREE.Vector3(); d.PM.tip.getWorldPosition(w); return d.PM.beam.visible && w.distanceTo(d.P.pos) > 0.3 && w.y > d.P.pos.y + 0.3; })()'));
   await camAt(0.9, 3.6, 0.15); await shot('33_astro_mine', 6);
   await page.mouse.up({ button: 'left' }); await dbg('d.advance(1.5)');
