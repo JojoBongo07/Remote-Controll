@@ -63,9 +63,13 @@ def master_init(bones):
     for i, b in enumerate(bones): GROUPS[b] = i
     MASTER.verts.layers.float_color.new('Col') if False else None
 
-def commit(bm, bone, mat, hard=0.8):
+def commit(bm, bone, mat, hard=0.8, orient=None):
     """bmesh-Teil in den Master kopieren, 100% auf Knochen `bone`, Material `mat`."""
-    bm.normal_update(); bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    bm.normal_update()
+    if orient is None: bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    else:   # offene Huellen: Normalen explizit nach aussen (+1) bzw. innen (-1) bezueglich Zentrum
+        c, sg = orient; bad = [f for f in bm.faces if f.normal.dot(f.calc_center_median() - c) * sg < 0]
+        bmesh.ops.reverse_faces(bm, faces=bad); bm.normal_update()
     STAT[bone] = STAT.get(bone, 0) + sum(len(f.verts) - 2 for f in bm.faces)
     vm = {}
     for v in bm.verts:
@@ -332,7 +336,7 @@ def build_model(arm):
     bmesh.ops.reverse_faces(inner, faces=inner.faces[:])
     for f in inner.faces[:]:
         pass
-    C(inner, 'head', 'Joint')
+    C(inner, 'head', 'Joint', orient=(HC, -1))
     # Helmschale mit Visieroeffnung
     sh = ell(HR, HC, seg=32, rings=18)
     sh.faces.ensure_lookup_table()
@@ -370,10 +374,10 @@ def build_model(arm):
     # Helm-Schale bevel am Visierrand
     sh.edges.ensure_lookup_table()
     be = [e for e in sh.edges if e.is_boundary]
-    C(sh, 'head', 'Suit', hard=1.2)
+    C(sh, 'head', 'Suit', hard=1.2, orient=(HC, 1))
     # Gummi-Dichtung als Ring um die Oeffnung
     C(wb, 'head', 'Joint', hard=1.2)
-    C(gl, 'head', 'Glass', hard=1.2)
+    C(gl, 'head', 'Glass', hard=1.2, orient=(HC, 1))
     # orange Streifen/Panels
     def on_ell(u, off=0.0):
         u = V(u).normalized(); p = HC + V((u.x * HR.x, u.y * HR.y, u.z * HR.z)); n = V((u.x / HR.x, u.y / HR.y, u.z / HR.z)).normalized(); return p + n * off, n
@@ -424,13 +428,13 @@ def build_model(arm):
         keep = c.z < -0.05 and c.y < 0.0 and not (abs(c.x) < 0.04 and -0.078 < c.z < -0.046 and c.y < -0.05) and not (c.z > -0.058 and abs(c.x) < 0.05)
         if not keep: dl.append(f)
     bmesh.ops.delete(sb, geom=dl, context='FACES'); sb.verts.ensure_lookup_table()
-    C(sb, 'head', 'Stubble')
+    C(sb, 'head', 'Stubble', orient=(CH, 1))
     # Haar: Kappe + Strubbel
     hc = ell((0.106, 0.118, 0.13), CH + V((0, 0.012, 0.012)), seg=24, rings=16); dl = []
     for f in hc.faces:
         c = f.calc_center_median() - CH
         if c.z < 0.04 or (c.y < -0.02 and c.z < 0.075 + 0.03 * (abs(c.x) / 0.1)): dl.append(f)
-    bmesh.ops.delete(hc, geom=dl, context='FACES'); C(hc, 'head', 'Hair')
+    bmesh.ops.delete(hc, geom=dl, context='FACES'); C(hc, 'head', 'Hair', orient=(CH, 1))
     rnd = random.Random(3)
     for i in range(11):
         a = rnd.uniform(0, 2 * pi); el = rnd.uniform(0.15, 1.2)
@@ -797,7 +801,7 @@ def clip_mine(t):
     P['upper_arm.L'] = (-0.78 + 0.006 * vib, -0.3, 0.2); P['forearm.L'] = (-1.0 + 0.01 * vib, 0, 0); P['hand.L'] = (-0.2, 0, 0)
     return P
 
-CLIPS = [('Idle', clip_idle, 90, 30), ("Walk", clip_walk, 18, 30), ("Run", clip_run, 16, 30), ('Jump', clip_jump, 36, 30), ('Mine', clip_mine, 60, 30), ('Jet', clip_jet, 48, 30)]
+CLIPS = [('Idle', clip_idle, 90, 30), ("Walk", clip_walk, 18, 30), ("Run", clip_run, 20, 30), ('Jump', clip_jump, 36, 30), ('Mine', clip_mine, 60, 30), ('Jet', clip_jet, 48, 30)]
 
 def make_actions(arm, rig):
     ad = arm.animation_data_create(); acts = {}
