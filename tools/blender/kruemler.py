@@ -233,7 +233,7 @@ def build_model(arm):
     def belly(f):
         c = f.calc_center_median(); n = f.normal
         if n.z < -0.10 and c.y < 0.40: return 'Belly'
-        if n.y < -0.3 and abs(c.x) < 0.22 and c.z < 0.46: return 'Belly'
+        if n.y < -0.25 and abs(c.x) < 0.27 and c.z < 0.54: return 'Belly'
         return 'Body'
     commit(body, 'body', None, tag='body', matfn=belly)
 
@@ -244,7 +244,7 @@ def build_model(arm):
     head = subsurf(head, 2); head = decim(head, 0.16)
     def throat(f):
         n = f.normal; c = f.calc_center_median()
-        return 'Belly' if (n.z < -0.5 and c.y < -0.40) else 'Body'
+        return 'Belly' if (n.z < -0.62 and c.y < -0.40 and c.z < 0.48) else 'Body'
     # Kopf-Objekt fuer Raycasts (Lächeln, Nasenloecher) merken
     hobj = to_obj(head.copy(), 'headRay')
     commit(head, 'head', None, tag='head', matfn=throat)
@@ -270,12 +270,12 @@ def build_model(arm):
         ok, loc, nor, idx = hobj.ray_cast(V((s * 0.055, -0.70, 0.9)), V((0, 0, -1)))
         if ok: commit(blob((0.02, 0.015, 0.009), loc + V((0, 0, 0.0)), sub=1, jit=0.0), 'head', 'Detail', col=(0.16, 0.07, 0.12), tag='nose')
     # offener Mund (Scared): dunkelrote Scheibe + Zunge, per Knochen 'mouth' ein-/ausgeblendet
-    p, nr = surf(0.0, 0.438, off=0.0)
+    p, nr = surf(0.0, 0.44, off=0.0)
     q = nr.to_track_quat('Z', 'Y').to_euler()
-    om = blob((0.105, 0.078, 0.022), p + nr * 0.002, q, sub=2, jit=0.0)
-    commit(om, 'mouth', 'Detail', col=(0.25, 0.04, 0.09), tag='mouth', smooth=True)
-    tg = blob((0.062, 0.03, 0.016), p + nr * 0.014 + V((0, 0, -0.026)), q, sub=1, jit=0.0)
-    commit(tg, 'mouth', 'Detail', col=(0.78, 0.30, 0.38), tag='mouth', smooth=True)
+    om = blob((0.10, 0.072, 0.036), p - nr * 0.016, q, sub=2, jit=0.0)
+    commit(om, 'mouth', 'Detail', col=(0.30, 0.05, 0.10), tag='mouth', smooth=True)
+    tg = blob((0.055, 0.03, 0.02), p - nr * 0.006 + V((0, 0, -0.03)), q, sub=1, jit=0.0)
+    commit(tg, 'mouth', 'Detail', col=(0.85, 0.34, 0.42), tag='mouth', smooth=True)
     kill(hobj)
 
     # --- Augen (je 4 Einzelmeshes: Sklera, Iris, Pupille, Glanzlicht)
@@ -556,14 +556,14 @@ def clip_idle(t):
             'shell': (-0.015 * br, 0, 0), 'shell2': (-0.01 * S(t - 0.08), 0, 0), 'shell3': (-0.012 * S(t - 0.16), 0, 0)}
     pose.update(antennae(t, 1.0, 0.0, 0.14, 1.0))
     # Vorderpfoten vor der Brust, leichtes Fingerspiel
-    pose['feet_body'] = {'fl': (0.15 + 0.005 * S(t), -0.43 + 0.01 * C(t), 0.31 + 0.012 * S(t + 0.2)), 'fr': (-0.15 - 0.005 * S(t), -0.43 + 0.01 * C(t + .3), 0.31 + 0.012 * S(t + 0.5))}
-    pose['kpref'] = {'fl': ((0.40, -0.16, 0.27), 25.0), 'fr': ((-0.40, -0.16, 0.27), 25.0)}
+    pose['feet_body'] = {'fl': (0.19 + 0.005 * S(t), -0.45 + 0.01 * C(t), 0.215 + 0.012 * S(t + 0.2)), 'fr': (-0.19 - 0.005 * S(t), -0.45 + 0.01 * C(t + .3), 0.215 + 0.012 * S(t + 0.5))}
+    pose['kpref'] = {'fl': ((0.42, -0.14, 0.24), 25.0), 'fr': ((-0.42, -0.14, 0.24), 25.0)}
     pose['tilt'] = {'fl': 0.05, 'fr': 0.05}
     pose['eye'] = blink(t); pose['feet'] = {'hl': (0, 0, 0), 'hr': (0, 0, 0)}
     return pose
 
 def clip_sneak(t):
-    g = gait(t, 0.34, 0.30, 0.075, 0.07, 0.75)
+    g = gait(t, 0.40, 0.36, 0.08, 0.075, 0.62)
     bob = 0.012 * abs(S(t * 2)) 
     pose = {'body_t': (0, 0, -0.085 + bob), 'body': (0.10 + 0.012 * C(t * 2), 0.0, 0.06 * S(t)), 'head': (0.08 + 0.03 * C(t * 2), 0.0, -0.09 * S(t) + 0.04 * S(t * 3)),
             'shell': (0.02 * S(t * 2), 0, 0), 'shell2': (0.02 * S(t * 2 - 0.1), 0, 0), 'shell3': (0.025 * S(t * 2 - 0.2), 0, 0)}
@@ -635,7 +635,7 @@ def clip_scared(t):
     pose['root_t'] = (0, 0.14 * sm((t - 0.12) / 0.38) * (1 - sm((t - 0.5) / 0.5)) * 0, 0.26 * air)
     pose['body_t'] = (0, 0.06 * fear, -0.07 * pre - 0.06 * land + 0.01 * sin(2 * pi * t * 9) * trem)
     pose['body'] = (0.1 * pre - 0.32 * fear + 0.1 * land + 0.02 * sin(2 * pi * t * 8) * trem, 0.0, 0.03 * sin(2 * pi * t * 9) * trem)
-    pose['head'] = (-0.30 * fear + 0.1 * land, 0.0, 0.05 * sin(2 * pi * t * 7) * trem)
+    pose['head'] = (-0.14 * fear + 0.1 * land, 0.0, 0.05 * sin(2 * pi * t * 7) * trem)
     pose['shell'] = (-0.06 * air + 0.05 * land, 0, 0); pose['shell2'] = (-0.10 * air + 0.08 * land, 0, 0); pose['shell3'] = (-0.14 * air + 0.12 * land, 0, 0)
     for sfx, sg in (('.L', 1), ('.R', -1)):
         pose['ant1' + sfx] = (-0.25 * fear + 0.05 * sin(2 * pi * t * 11 + sg) * (0.5 + fear), 0, sg * 0.25 * fear)
