@@ -902,10 +902,13 @@ def main():
     make_actions(arm, rig)
     rig.apply({})
     for o in bpy.data.objects: o.select_set(False)
-    bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_animations=True, export_animation_mode='NLA_TRACKS',
+    RAW = OUT.replace('.glb', '.raw.glb')
+    bpy.ops.export_scene.gltf(filepath=RAW, export_format='GLB', export_animations=True, export_animation_mode='NLA_TRACKS',
                               export_apply=False, export_yup=True, export_normals=True, export_vertex_color='ACTIVE',
                               export_skins=True, export_def_bones=False, export_optimize_animation_size=False, export_force_sampling=True,
                               export_image_format='NONE', export_cameras=False, export_lights=False, export_extras=False)
+    import subprocess
+    subprocess.run([sys.executable, os.path.join(HERE, 'optimize_glb.py'), RAW, OUT], check=True); os.remove(RAW)
     print('EXPORTED', OUT, os.path.getsize(OUT))
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE, 'astronaut.blend'))
 

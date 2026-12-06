@@ -19,6 +19,7 @@ const ok = (name, cond, extra) => { checks.push({ name, ok: !!cond }); console.l
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
   const page = await ctx.newPage();
   await page.route('**/three.min.js', r => r.fulfill({ path: THREE_JS, contentType: 'application/javascript' }));
+  await page.route('**/GLTFLoader.js', r => r.fulfill({ path: path.join(__dirname, 'node_modules', 'three', 'examples', 'js', 'loaders', 'GLTFLoader.js'), contentType: 'application/javascript' }));
   page.on('console', m => { if (m.type() === 'error') errors.push('console.error: ' + m.text()); });
   page.on('pageerror', e => errors.push('pageerror: ' + e.message + ' ' + (e.stack || '').split('\n').slice(0, 3).join(' | ')));
   page.on('requestfailed', r => errors.push('requestfailed: ' + r.url()));
@@ -254,6 +255,52 @@ const ok = (name, cond, extra) => { checks.push({ name, ok: !!cond }); console.l
   await page.click('#wincard [data-act=close]'); await page.waitForTimeout(300);
   if (await E(() => !document.getElementById('pause').classList.contains('hidden'))) { await page.click('#resumeBtn'); await page.waitForTimeout(500); }
   ok('Fortsetzen blendet Pause aus', await E(() => document.getElementById('pause').classList.contains('hidden')));
+
+  }
+  if (run('Astronaut')) {
+  console.log('== Astronaut (Blender-GLB, Animationen)');
+  const clip = () => dbg('d.PM.glb ? d.PM.glb.cur : null');
+  const camAt = async (turn, dist, pitch) => { await dbg('(function(a, dd, pp){ d.P.yaw += a; d.P.pitch = pp; d.P.camDist = dd; d.P.camWant = dd; return 0; })(' + turn + ',' + dist + ',' + pitch + ')'); };
+  ok('Astronaut: GLB-Modell geladen (kein Fallback)', await dbg('!!(d.PM.glb && !d.PM.glbFail)'), await dbg('d.PM.glbFail || ""'));
+  ok('Astronaut: 6 Clips (Idle, Walk, Run, Jump, Mine, Jet)', (await dbg('d.PM.glb ? Object.keys(d.PM.glb.A).sort().join() : ""')) === 'Idle,Jet,Jump,Mine,Run,Walk');
+  ok('Astronaut: Tool, ToolTip, 5 PackGlow-Segmente', await dbg('!!(d.PM.glb && d.PM.glb.N.Tool && d.PM.glb.N.ToolTip && d.PM.glb.segs.filter(Boolean).length === 5 && d.PM.glb.segs[0].name === "PackGlow")'));
+  await dbg('d.unlockAll()'); await dbg('d.teleport("base")'); await dbg('d.setTime(0.12)'); await dbg('d.face(0.25, 0.28)'); await dbg('d.P.fuel = 4');
+  await page.keyboard.down('KeyW'); await dbg('d.advance(0.6)'); await page.keyboard.up('KeyW'); await dbg('d.advance(1.5)');
+  ok('Clip Idle im Stand', (await clip()) === 'Idle', await clip());
+  await dbg('d.G().pack.stein = 9'); await dbg('d.advance(0.3)');
+  await camAt(Math.PI, 3.6, 0.12); await shot('30_astro_front', 6);
+  await camAt(Math.PI, 4.2, 0.2); await shot('31_astro_back', 6);
+  const seen = new Set(); await page.keyboard.down('KeyW');
+  for (let i = 0; i < 30; i++) { await dbg('d.advance(0.05)'); seen.add(await clip()); }
+  ok('Clip Walk beim Anlaufen, Run bei Reisetempo', seen.has('Walk') && (await clip()) === 'Run', [...seen].join('>') + ' v=' + (await dbg('d.P.speedXZ')).toFixed(1));
+  await camAt(0.0, 4.4, 0.18); await shot('32_astro_walk', 3);
+  await page.keyboard.down('ShiftLeft'); await dbg('d.advance(1.2)');
+  ok('Clip Run beim Sprinten', (await clip()) === 'Run' && (await dbg('d.PM.glb.A.Run.timeScale')) > 1.2, (await clip()) + ' ts=' + (await dbg('d.PM.glb.A.Run.timeScale')).toFixed(2));
+  await shot('32b_astro_run', 3);
+  await page.keyboard.up('ShiftLeft'); await page.keyboard.up('KeyW'); await dbg('d.advance(1.5)');
+  ok('zurück zu Idle nach dem Stehenbleiben', (await clip()) === 'Idle', await clip());
+  // Sprung
+  await page.keyboard.down('Space'); await dbg('d.advance(0.1)'); await page.keyboard.up('Space'); await dbg('d.advance(0.15)');
+  ok('Clip Jump in der Luft', (await clip()) === 'Jump', await clip());
+  await dbg('d.advance(2)');
+  // Abbau im Stand
+  await dbg('d.teleportNode("stein")'); await dbg('d.G().pack.stein = 0'); await page.mouse.move(640, 360); await dbg('d.advance(0.5)');
+  await page.mouse.down({ button: 'left' }); await page.waitForFunction(() => window.__dbg.MN.beamOn, null, { timeout: 15000 }).catch(() => {}); await dbg('d.advance(0.8)');
+  ok('Clip Mine beim Abbauen', (await clip()) === 'Mine', await clip());
+  ok('Abbau-Strahl startet am ToolTip', await dbg('(function(){ const w = new THREE.Vector3(); d.PM.tip.getWorldPosition(w); return d.PM.beam.visible && w.distanceTo(d.P.pos) > 0.3 && w.y > d.P.pos.y + 0.3; })()'));
+  await camAt(0.9, 3.6, 0.15); await shot('33_astro_mine', 6);
+  await page.mouse.up({ button: 'left' }); await dbg('d.advance(1.5)');
+  // Jetpack
+  await dbg('(function(){ d.P.fuel = 4.5; d.goto(8, -10); d.face(0.4, 0.2); return 0; })()');
+  await page.keyboard.down('Space'); await dbg('d.advance(1.3)');
+  ok('Clip Jet beim Jetpack', (await clip()) === 'Jet', await clip() + ' jet=' + (await dbg('d.P.jetting')));
+  ok('Jetpack-Flammen sichtbar', await dbg('d.PM.flames.every(f => f.visible)'));
+  await camAt(0.7, 4.2, 0.12); await shot('34_astro_jet', 4);
+  await page.keyboard.up('Space'); await dbg('d.advance(3)');
+  // Nacht
+  await dbg('d.setTime(0.82)'); await dbg('d.advance(0.5)'); await dbg('d.goto(6, 12)'); await dbg('d.advance(0.3)');
+  await camAt(Math.PI - 0.7, 3.8, 0.1); await shot('35_astro_night', 8);
+  await dbg('d.setTime(0.12)'); await dbg('d.advance(0.3)');
 
   }
   if (run('Leistung')) {
