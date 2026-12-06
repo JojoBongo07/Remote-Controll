@@ -405,8 +405,8 @@ def build_model(arm):
     C(ell((0.098, 0.112, 0.126), CH, seg=24, rings=16), 'head', 'Skin')
     C(ell((0.021, 0.026, 0.021), (0, -0.122, 1.652), seg=10, rings=7), 'head', 'Skin')                        # Nase
     for s in (1, -1):
-        C(ell((0.014, 0.01, 0.019), (s * 0.04, -0.1035, 1.678), seg=10, rings=7), 'head', 'Hair')              # Augen
-        C(sbox((0.036, 0.008, 0.01), (s * 0.04, -0.1, 1.707), (0.0, s * -0.15 * -1, s * 0.1), bev=0.003), 'head', 'Hair')   # Brauen
+        C(ell((0.019, 0.012, 0.026), (s * 0.042, -0.1015, 1.672), seg=10, rings=7), 'head', 'Hair')              # Augen
+        C(sbox((0.05, 0.012, 0.014), (s * 0.044, -0.099, 1.71), (0.0, s * 0.15, s * 0.12), bev=0.004), 'head', 'Hair')   # Brauen
         C(ell((0.013, 0.02, 0.025), (s * 0.097, 0.0, 1.655), seg=8, rings=6), 'head', 'Skin')                 # Ohren
     mouth = [(x * 0.04, -0.1115 + 0.02 * (x ** 2) * 0 , 1.623 - 0.006 * (1 - x * x) + 0.008 * x * x) for x in (-1, -0.66, -0.33, 0, 0.33, 0.66, 1)]
     # Mund: Lächeln – Punkte auf Kopfoberflaeche
@@ -421,10 +421,8 @@ def build_model(arm):
     sb = ell((0.1, 0.114, 0.128), CH, seg=26, rings=18); dl = []
     for f in sb.faces:
         c = f.calc_center_median() - CH
-        if not (c.z < -0.035 and c.y < 0.01 and (c.z < -0.05 or abs(c.x) > 0.04 or c.z < -0.075)): dl.append(f)
-        elif c.z > -0.04 and abs(c.x) < 0.045: dl.append(f)
-        elif c.z > -0.058 and abs(c.x) < 0.028: dl.append(f)       # Mundpartie frei
-        elif c.z > -0.038: dl.append(f)
+        keep = c.z < -0.05 and c.y < 0.0 and not (abs(c.x) < 0.04 and -0.078 < c.z < -0.046 and c.y < -0.05) and not (c.z > -0.058 and abs(c.x) < 0.05)
+        if not keep: dl.append(f)
     bmesh.ops.delete(sb, geom=dl, context='FACES'); sb.verts.ensure_lookup_table()
     C(sb, 'head', 'Stubble')
     # Haar: Kappe + Strubbel
@@ -434,13 +432,13 @@ def build_model(arm):
         if c.z < 0.04 or (c.y < -0.02 and c.z < 0.075 + 0.03 * (abs(c.x) / 0.1)): dl.append(f)
     bmesh.ops.delete(hc, geom=dl, context='FACES'); C(hc, 'head', 'Hair')
     rnd = random.Random(3)
-    for i in range(16):
+    for i in range(11):
         a = rnd.uniform(0, 2 * pi); el = rnd.uniform(0.15, 1.2)
         d = V((cos(a) * cos(el), sin(a) * cos(el) * 1.0, sin(el)))
         if d.y < -0.4 and d.z < 0.5: continue
         base = CH + V((d.x * 0.105, d.y * 0.115, d.z * 0.128 + 0.01))
-        tip = base + d * rnd.uniform(0.03, 0.055) + V((rnd.uniform(-0.01, 0.01), -0.012 if d.y < 0 else 0, 0.008))
-        C(tube([base, (base + tip) / 2 + V((0, 0, 0.004)), tip], 0.017, 0.004, seg=6, n=2), 'head', 'Hair')
+        tip = base + d * rnd.uniform(0.018, 0.034) + V((rnd.uniform(-0.01, 0.01), -0.012 if d.y < 0 else 0, 0.008))
+        C(tube([base, (base + tip) / 2 + V((0, 0, 0.004)), tip], 0.024, 0.008, seg=6, n=2), 'head', 'Hair')
     for s in (1, -1):
         C(sbox((0.02, 0.05, 0.06), (s * 0.1, 0.0, 1.69), (0, 0, 0), bev=0.006), 'head', 'Hair')                  # Koteletten
     C(sbox((0.11, 0.03, 0.03), (0.0, -0.09, 1.76), (0.2, 0, 0.1), bev=0.01), 'head', 'Hair')                   # Stirnsträhne
@@ -594,7 +592,7 @@ def make_tool(arm):
     add(loft([(0.455, 0.036, 0.034, X, -0.012), (0.44, 0.04, 0.038, X, -0.012), (0.425, 0.036, 0.034, X, -0.012)], seg=16), 'Accent')
     add(loft([(0.375, 0.032, 0.032, X, -0.012), (0.36, 0.034, 0.034, X, -0.012), (0.345, 0.03, 0.03, X, -0.012), (0.335, 0.02, 0.02, X, -0.012)], seg=16, r1=0.01), 'Glow')   # Emitter
     for s in (1, -1): add(sbox((0.012, 0.012, 0.15), (X + s * 0.032, -0.05, 0.47), bev=0.003), 'Gear')                   # Seitenschienen
-    bmM = bmesh.new(); idx = {}
+    for bm_, _m in parts: bmesh.ops.scale(bm_, vec=(1.22, 1.22, 1.22), space=Matrix.Translation((-X, 0, -0.83)), verts=bm_.verts[:])
     # in ein Objekt mit mehreren Materialien
     me = bpy.data.meshes.new('Tool'); big = bmesh.new()
     mats = []
@@ -619,7 +617,7 @@ def make_tool(arm):
     tint_vertex_colors(ob, None)
     attach_bone(ob, arm, 'hand.R')
     tip = bpy.data.objects.new('ToolTip', None); tip.empty_display_type = 'ARROWS'; tip.empty_display_size = 0.05
-    bpy.context.collection.objects.link(tip); tip.location = (X, -0.012, 0.325); attach_bone(tip, arm, 'hand.R')
+    bpy.context.collection.objects.link(tip); tip.location = (X, -0.012 * 1.22, 0.83 - (0.83 - 0.325) * 1.22); attach_bone(tip, arm, 'hand.R')
     tip.parent = ob; tip.parent_type = 'OBJECT'; tip.matrix_parent_inverse = ob.matrix_world.inverted(); bpy.context.view_layer.update()
     return ob, tip
 
