@@ -23,8 +23,9 @@ def lin(h):
     f = lambda c: c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
     return (f(r), f(g), f(b), 1)
 
+SUIT_C = '#c9bdac'
 MAT_DEF = [  # name, color, rough, metal, emissive(color or None), alpha
-    ('Suit',    '#d9d0c5', 0.62, 0.00, None, 1),
+    ('Suit',    SUIT_C, 0.62, 0.00, None, 1),
     ('Accent',  '#ee7f22', 0.42, 0.25, None, 1),
     ('Joint',   '#3c3d42', 0.70, 0.10, None, 1),
     ('Gear',    '#8b8782', 0.38, 0.70, None, 1),
@@ -55,7 +56,7 @@ MAT_ORDER = [m[0] for m in MAT_DEF]
 WEAR = {'Suit': 1.0, 'Accent': 0.8, 'Joint': 0.55, 'Gear': 0.5, 'Brown': 0.7, 'Patch': 0.8}
 
 # ------------------------------------------------------------------ Master-Mesh
-MASTER = None; DEF = None; GROUPS = {}
+MASTER = None; DEF = None; GROUPS = {}; STAT = {}
 def master_init(bones):
     global MASTER, DEF
     MASTER = bmesh.new(); DEF = MASTER.verts.layers.deform.verify()
@@ -65,6 +66,7 @@ def master_init(bones):
 def commit(bm, bone, mat, hard=0.8):
     """bmesh-Teil in den Master kopieren, 100% auf Knochen `bone`, Material `mat`."""
     bm.normal_update(); bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    STAT[bone] = STAT.get(bone, 0) + sum(len(f.verts) - 2 for f in bm.faces)
     vm = {}
     for v in bm.verts:
         nv = MASTER.verts.new(v.co); nv[DEF][GROUPS[bone]] = 1.0; vm[v] = nv
@@ -105,6 +107,7 @@ def sbox(size, loc=(0, 0, 0), rot=(0, 0, 0), bev=0.01, seg=2, taper=None, sub=0)
         if taper:
             k = (v.co.z + 0.5); x *= 1 + (taper[0] - 1) * k; y *= 1 + (taper[1] - 1) * k
         v.co = (x, y, z)
+    if min(size) < 0.045: seg = 1
     if bev > 0: bmesh.ops.bevel(bm, geom=bm.edges[:], offset=bev, segments=seg, profile=0.55, affect='EDGES')
     if sub: bm = subsurf(bm, sub)
     return xf(bm, loc, rot)
@@ -140,10 +143,10 @@ def loft(secs, seg=14, sq=2.0, r0=0.0, r1=0.0, sub=0):
     if sub: bm = subsurf(bm, sub)
     return bm
 
-def tube(pts, r0, r1=None, seg=8, caps=True):
+def tube(pts, r0, r1=None, seg=8, caps=True, n=5):
     """Roehre entlang Punkten (Catmull-Rom), Radius r0->r1."""
     r1 = r0 if r1 is None else r1
-    P = [V(p) for p in pts]; n = 10
+    P = [V(p) for p in pts]
     path = []
     for i in range(len(P) - 1):
         p0 = P[max(0, i - 1)]; p1 = P[i]; p2 = P[i + 1]; p3 = P[min(len(P) - 1, i + 2)]
@@ -321,13 +324,14 @@ def build_model(arm):
     # ===== Kopf (im Helm) =====
     HC = V((0, -0.005, 1.675)); HR = V((0.200, 0.215, 0.215))
     # Innenschale (dunkel, flipped)
-    inner = ell((HR.x * 0.95, HR.y * 0.95, HR.z * 0.95), HC, seg=24, rings=14)
+    inner = ell((HR.x * 0.95, HR.y * 0.95, HR.z * 0.95), HC, seg=20, rings=12)
+    bmesh.ops.delete(inner, geom=[f for f in inner.faces if (f.calc_center_median() - HC).y < 0.02], context='FACES')
     bmesh.ops.reverse_faces(inner, faces=inner.faces[:])
     for f in inner.faces[:]:
         pass
     C(inner, 'head', 'Joint')
     # Helmschale mit Visieroeffnung
-    sh = ell(HR, HC, seg=40, rings=22)
+    sh = ell(HR, HC, seg=32, rings=18)
     sh.faces.ensure_lookup_table()
     vis_faces = []
     for f in sh.faces:
@@ -373,7 +377,7 @@ def build_model(arm):
     for (w, uh) in ((0.052, 0.0), ):
         pts, nr = [], []
         for k in range(22):
-            ph = math.radians(-52 + k * (52 + 118) / 21)       # Stirn -> Hinterkopf ueber die Mitte
+            ph = math.radians(58 + k * 150 / 21)       # Stirn -> Hinterkopf ueber die Mitte
             u = (0.0, -cos(ph) * 1.0, sin(ph))
             u = (0.0, -cos(ph), sin(ph)); p, n = on_ell(u); pts.append(p); nr.append(n)
         C(ribbon(pts, nr, 0.05, 0.010), 'head', 'Accent')
@@ -382,8 +386,8 @@ def build_model(arm):
         for k in range(10):          # Seitenstreifen hinten oben
             ph = math.radians(55 + k * 4); u = (s * 0.55 * 0 + s * sin(math.radians(40)), cos(ph) * 0.5, sin(ph)); p, n = on_ell(u); pts.append(p); nr.append(n)
         # Rueckenpanels (Quadrate seitlich hinten)
-        p, n = on_ell((s * 0.62, 0.62, 0.30)); C(sbox((0.085, 0.012, 0.085), p, (0.5, 0, s * 0.75) , bev=0.008), 'head', 'Accent')
-        p, n = on_ell((s * 0.35, -0.55, 0.62)); C(sbox((0.06, 0.012, 0.045), p, (-0.6, 0, s * -0.45), bev=0.006), 'head', 'Accent')
+        for uu, sz in (((s * 0.62, 0.55, 0.18), (0.075, 0.075)), ((s * 0.45, 0.2, 0.78), (0.06, 0.05))):
+            p, n = on_ell(uu); q = n.to_track_quat('Z', 'Y'); C(sbox((sz[0], sz[1], 0.012), p, q.to_euler(), bev=0.006), 'head', 'Accent')
     # Ohr-Pods (Headset)
     for s in (1, -1):
         C(cyl_x(0.068, 0.05, (s * 0.205, 0.0, 1.66), (0, 0, 0), seg=20), 'head', 'Joint')
@@ -433,7 +437,7 @@ def build_model(arm):
         if d.y < -0.4 and d.z < 0.5: continue
         base = CH + V((d.x * 0.105, d.y * 0.115, d.z * 0.128 + 0.01))
         tip = base + d * rnd.uniform(0.03, 0.055) + V((rnd.uniform(-0.01, 0.01), -0.012 if d.y < 0 else 0, 0.008))
-        C(tube([base, (base + tip) / 2 + V((0, 0, 0.004)), tip], 0.017, 0.004, seg=6), 'head', 'Hair')
+        C(tube([base, (base + tip) / 2 + V((0, 0, 0.004)), tip], 0.017, 0.004, seg=6, n=2), 'head', 'Hair')
     for s in (1, -1):
         C(sbox((0.02, 0.05, 0.06), (s * 0.1, 0.0, 1.69), (0, 0, 0), bev=0.006), 'head', 'Hair')                  # Koteletten
     C(sbox((0.11, 0.03, 0.03), (0.0, -0.09, 1.76), (0.2, 0, 0.1), bev=0.01), 'head', 'Hair')                   # Stirnsträhne
@@ -464,20 +468,20 @@ def build_model(arm):
             C(sbox((0.012, 0.03, 0.045), (X + 0.087, 0.0, 1.0), bev=0.004), 'forearm' + sfx, 'Glow')
         # Handschuh (dunkel, kraeftig)
         hs = 1.08
-        C(sbox((0.092, 0.062, 0.085), (X, 0.003, 0.835), (0, 0, 0), bev=0.02, taper=(0.95, 1.0)), 'hand' + sfx, 'Joint')                   # Handruecken/Handflaeche
+        C(sbox((0.1, 0.068, 0.092), (X, 0.003, 0.83), (0, 0, 0), bev=0.02, taper=(0.95, 1.0)), 'hand' + sfx, 'Joint')                   # Handruecken/Handflaeche
         C(sbox((0.07, 0.015, 0.05), (X, 0.034, 0.84), (0, 0, 0), bev=0.006), 'hand' + sfx, 'Gear')                                         # Knoechelschutz
         for i, fx in enumerate((-0.033, -0.011, 0.011, 0.033)):
             ln = (0.062, 0.07, 0.065, 0.052)[i]
             pts = [V((X + fx, -0.006, 0.79)), V((X + fx, -0.022, 0.79 - ln * 0.55)), V((X + fx * 1.0, -0.04, 0.79 - ln * 0.85))]
-            C(subsurf(tube(pts, 0.0125, 0.0105, seg=8), 1), 'hand' + sfx, 'Joint')
+            C(tube(pts, 0.0145, 0.012, seg=8, n=3), 'hand' + sfx, 'Joint')
         tp = [V((X - s * 0.044, -0.01, 0.855)), V((X - s * 0.058, -0.04, 0.83)), V((X - s * 0.052, -0.07, 0.815))]
-        C(subsurf(tube(tp, 0.0185, 0.014, seg=8), 1), 'hand' + sfx, 'Joint')
+        C(tube(tp, 0.0185, 0.014, seg=8, n=3), 'hand' + sfx, 'Joint')
         C(loft([(0.875, 0.056, 0.054, X, 0), (0.86, 0.062, 0.06, X, 0), (0.845, 0.056, 0.054, X, 0)], seg=14), 'hand' + sfx, 'Joint')
 
     # ===== Beine =====
     for s, sfx in ((1, '.L'), (-1, '.R')):
         X = s * 0.115
-        C(loft([(0.93, 0.115, 0.115, X, 0), (0.80, 0.112, 0.112, X, 0), (0.64, 0.098, 0.096, X, 0), (0.525, 0.088, 0.088, X, 0)], seg=18, r0=0.02), 'thigh' + sfx, 'Suit')
+        C(loft([(0.93, 0.12, 0.12, X, 0), (0.80, 0.122, 0.122, X, 0), (0.64, 0.108, 0.106, X, 0), (0.525, 0.096, 0.096, X, 0)], seg=18, r0=0.02), 'thigh' + sfx, 'Suit')
         # Oberschenkelgurt mit Schnalle
         C(loft([(0.745, 0.118, 0.118, X, 0), (0.715, 0.119, 0.119, X, 0)], seg=20), 'thigh' + sfx, 'Joint')
         C(sbox((0.04, 0.02, 0.04), (X, -0.12, 0.73), bev=0.005), 'thigh' + sfx, 'Gear')
@@ -702,9 +706,9 @@ def clip_idle(t):
         P['shin' + sfx] = (0.07, 0, 0)
         P['foot' + sfx] = (-0.1, 0, 0)
     # Rechte Hand haelt Bohrer vor dem Koerper
-    P['upper_arm.R'] = (-0.28 + 0.02 * b, 0.06, 0.0)
-    P['forearm.R'] = (-0.72 - 0.02 * S(p - 1), 0, 0)
-    P['hand.R'] = (-0.35, 0, 0)
+    P['upper_arm.R'] = (-0.10 + 0.02 * b, 0.10, 0.0)
+    P['forearm.R'] = (-0.40 - 0.02 * S(p - 1), 0, 0)
+    P['hand.R'] = (-0.30, 0, 0)
     P['upper_arm.L'] = (0.04 + 0.02 * S(p - 0.7), -0.10 - 0.012 * b, 0.0)
     return P
 
@@ -842,7 +846,8 @@ def shoot(co, name, loc, target, lens=50, res=None, ortho=None):
 
 def previews(arm, rig):
     os.makedirs(PREV, exist_ok=True)
-    co = setup_render()
+    quick = '--quick' in sys.argv
+    co = setup_render(samples=14 if quick else 40)
     rest = {}
     def pose(fn, t): rig.apply(fn(t) if fn else {}); bpy.context.view_layer.update()
     # Turnaround wie auf dem Referenzblatt
@@ -853,6 +858,8 @@ def previews(arm, rig):
     shoot(co, 'back', (0, D, 0.93), T, 55, (700, 1000))
     shoot(co, 'three_quarter', (2.6, -3.4, 1.2), (0, 0, 0.92), 55, (900, 1100))
     shoot(co, 'helmet_closeup', (0.5, -1.15, 1.72), (0, 0, 1.64), 70, (900, 900))
+    if quick:
+        pose(clip_mine, 0.1); shoot(co, 'mine_0', (3.0, -3.0, 1.1), (0, 0, 0.9), 50, (700, 800)); return
     shoot(co, 'pack_closeup', (-1.1, 1.3, 1.35), (0, 0.2, 1.2), 60, (900, 900))
     shoot(co, 'tool_closeup', (-1.2, -1.2, 0.9), (-0.3, 0, 0.7), 60, (900, 900))
     for i, t in enumerate((0.0, 0.25, 0.5)):
@@ -885,7 +892,7 @@ def main():
     rig = Rig(arm)
     bpy.context.view_layer.objects.active = arm
     tri = sum(len(p.vertices) - 2 for p in body.data.polygons) + sum(len(p.vertices) - 2 for o in segs + [tool] for p in o.data.polygons)
-    print('TRIANGLES', tri)
+    print('TRIANGLES', tri, sorted(STAT.items(), key=lambda kv: -kv[1])[:14])
     if '--previews' in sys.argv:
         previews(arm, rig)
         return
