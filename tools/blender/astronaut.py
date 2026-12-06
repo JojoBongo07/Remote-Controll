@@ -797,7 +797,7 @@ def clip_mine(t):
     P['upper_arm.L'] = (-0.78 + 0.006 * vib, -0.3, 0.2); P['forearm.L'] = (-1.0 + 0.01 * vib, 0, 0); P['hand.L'] = (-0.2, 0, 0)
     return P
 
-CLIPS = [('Idle', clip_idle, 90, 30), ('Walk', clip_walk, 24, 30), ('Run', clip_run, 18, 30), ('Jump', clip_jump, 36, 30), ('Mine', clip_mine, 60, 30), ('Jet', clip_jet, 48, 30)]
+CLIPS = [('Idle', clip_idle, 90, 30), ("Walk", clip_walk, 18, 30), ("Run", clip_run, 16, 30), ('Jump', clip_jump, 36, 30), ('Mine', clip_mine, 60, 30), ('Jet', clip_jet, 48, 30)]
 
 def make_actions(arm, rig):
     ad = arm.animation_data_create(); acts = {}
