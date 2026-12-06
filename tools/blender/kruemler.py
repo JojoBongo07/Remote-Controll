@@ -156,7 +156,7 @@ BONES = [
     bn('shell', 'body', (0, -0.02, 0.70), (0, 0.12, 0.72)),
     bn('shell2', 'shell', (0, 0.14, 0.72), (0, 0.30, 0.64)),
     bn('shell3', 'shell2', (0, 0.34, 0.62), (0, 0.55, 0.50)),
-    bn('hold', 'body', (0, -0.50, 0.27), (0, -0.56, 0.27)),
+    bn('hold', 'body', (0, -0.53, 0.26), (0, -0.59, 0.26)),
 ]
 EYE_C = (0.150, -0.465, 0.715)
 EYE_DIR = V((0.30, -0.92, 0.12)).normalized()
@@ -270,11 +270,11 @@ def build_model(arm):
         ok, loc, nor, idx = hobj.ray_cast(V((s * 0.055, -0.70, 0.9)), V((0, 0, -1)))
         if ok: commit(blob((0.02, 0.015, 0.009), loc + V((0, 0, 0.0)), sub=1, jit=0.0), 'head', 'Detail', col=(0.16, 0.07, 0.12), tag='nose')
     # offener Mund (Scared): dunkelrote Scheibe + Zunge, per Knochen 'mouth' ein-/ausgeblendet
-    p, nr = surf(0.0, 0.468, off=0.0)
+    p, nr = surf(0.0, 0.438, off=0.0)
     q = nr.to_track_quat('Z', 'Y').to_euler()
-    om = blob((0.125, 0.085, 0.022), p + nr * 0.002, q, sub=2, jit=0.0)
+    om = blob((0.105, 0.078, 0.022), p + nr * 0.002, q, sub=2, jit=0.0)
     commit(om, 'mouth', 'Detail', col=(0.25, 0.04, 0.09), tag='mouth', smooth=True)
-    tg = blob((0.07, 0.034, 0.016), p + nr * 0.014 + V((0, 0, -0.028)), q, sub=1, jit=0.0)
+    tg = blob((0.062, 0.03, 0.016), p + nr * 0.014 + V((0, 0, -0.026)), q, sub=1, jit=0.0)
     commit(tg, 'mouth', 'Detail', col=(0.78, 0.30, 0.38), tag='mouth', smooth=True)
     kill(hobj)
 
@@ -372,7 +372,7 @@ def merge_bm(a, b):
 
 # ------------------------------------------------------------------ Pebble
 def make_pebble(arm):
-    bm = blob((0.105, 0.095, 0.10), (0, 0, 0), (0.4, 0.3, 0.1), sub=1, jit=0.16, seed=91)
+    bm = blob((0.13, 0.12, 0.125), (0, 0, 0), (0.4, 0.3, 0.1), sub=1, jit=0.16, seed=91)
     ob = to_obj(bm, 'Pebble'); me = ob.data
     for p in me.polygons: p.use_smooth = False; p.material_index = MATS['Detail'][0]
     for n in MAT_ORDER: me.materials.append(MATS[n][1])
@@ -407,8 +407,8 @@ def finish_master(arm):
         if m == 'KrGlow': k = 1.0
         elif m in ('EyeW',): k = 1.0
         else:
-            v = 0.90 + 0.14 * hn(c * 53.0, 3)
-            ao = 0.74 + 0.26 * min(1.0, max(0.0, c.z / 0.55))
+            v = 0.96 + 0.12 * hn(c * 53.0, 3)
+            ao = 0.80 + 0.20 * min(1.0, max(0.0, c.z / 0.55))
             ao *= 0.88 + 0.12 * (n.z * 0.5 + 0.5)
             if tag in ('plate1', 'plate2', 'plate3', 'chip'): ao = 0.80 + 0.28 * min(1.0, max(0.0, (c.z - 0.35) / 0.4)); v = 0.88 + 0.2 * hn(c * 47.0, 5)
             k = v * ao
@@ -586,7 +586,7 @@ def clip_carry(t):
             'shell': (0.03 * S(t * 2 + .2), 0, 0), 'shell2': (0.05 * S(t * 2 + .1), 0, 0), 'shell3': (0.06 * S(t * 2), 0, 0)}
     pose.update(antennae(t, 1.3, -0.5, 0.16, 2.0, 0.0))
     pose['feet'] = {'hl': g['hl'], 'hr': g['hr']}
-    pose['feet_body'] = {'fl': hands_hold(1, 0.14, -0.03, -0.02), 'fr': hands_hold(-1, 0.14, -0.03, -0.02)}; pose['kpref'] = {'fl': ((0.40, -0.20, 0.25), 25.0), 'fr': ((-0.40, -0.20, 0.25), 25.0)}
+    pose['feet_body'] = {'fl': hands_hold(1, 0.165, 0.0, -0.01), 'fr': hands_hold(-1, 0.165, 0.0, -0.01)}; pose['kpref'] = {'fl': ((0.40, -0.20, 0.25), 25.0), 'fr': ((-0.40, -0.20, 0.25), 25.0)}
     pose['tilt'] = {'hl': 0.8, 'hr': 0.8, 'fl': 0.05, 'fr': 0.05}; pose['eye'] = 1.0; pose['eyebig'] = 1.03
     return pose
 
@@ -603,7 +603,7 @@ def clip_grab(t):
     ground = np.array([0.0, -0.58, 0.05])
     fb = {}
     for key, sg in (('fl', 1), ('fr', -1)):
-        rest = np.array(RESTANK[key]); hold = np.array(hands_hold(sg, 0.145, -0.035, -0.02))
+        rest = np.array(RESTANK[key]); hold = np.array(hands_hold(sg, 0.17, 0.0, -0.01))
         grasp = np.array([sg * 0.12, -0.60, 0.06])            # beide Pfoten greifen von aussen
         wide = np.array([sg * 0.26, -0.60, 0.06])
         p0 = rest * (1 - a) + wide * a                        # Pfote holt aus
@@ -720,7 +720,7 @@ def label_montage(names, caps, out, size=None):
 def previews(rig):
     os.makedirs(PREV, exist_ok=True)
     quick = '--quick' in sys.argv
-    co = setup_render(samples=16 if quick else 48)
+    co = setup_render(samples=16 if quick else 36)
     def pose(fn, t, peb=False):
         bpy.data.objects['Pebble'].hide_render = not peb; bpy.data.objects['Pebble'].hide_viewport = not peb
         rig.reset_warm(); rig.apply(fn(t)); bpy.context.view_layer.update()
