@@ -229,7 +229,7 @@ def build_model(arm):
     body = loftY(secs, seg=16, sq=2.3)
     for v in body.verts:   # flacher, ausladender Bauch
         if v.co.z < 0.43: v.co.z = 0.43 + (v.co.z - 0.43) * 0.80
-    body = subsurf(body, 2); body = decim(body, 0.15)
+    body = subsurf(body, 2); body = decim(body, 0.125)
     def belly(f):
         c = f.calc_center_median(); n = f.normal
         if n.z < -0.10 and c.y < 0.40: return 'Belly'
@@ -241,7 +241,7 @@ def build_model(arm):
     hs = [(-0.24, 0.05, 0.05, 0.57), (-0.27, 0.20, 0.17, 0.57), (-0.36, 0.28, 0.225, 0.575), (-0.47, 0.285, 0.215, 0.565),
           (-0.58, 0.265, 0.175, 0.535), (-0.67, 0.235, 0.135, 0.505), (-0.725, 0.175, 0.105, 0.49), (-0.76, 0.09, 0.07, 0.485), (-0.775, 0.025, 0.03, 0.482)]
     head = loftY(hs, seg=16, sq=2.2)
-    head = subsurf(head, 2); head = decim(head, 0.16)
+    head = subsurf(head, 2); head = decim(head, 0.125)
     def throat(f):
         n = f.normal; c = f.calc_center_median()
         return 'Belly' if (n.z < -0.62 and c.y < -0.40 and c.z < 0.48) else 'Body'
@@ -259,7 +259,7 @@ def build_model(arm):
         u = -1 + 2 * i / 12
         x = 0.215 * u; z = 0.468 + 0.065 * u * u
         p, nr = surf(x, z, off=0.0035); pts.append(p)
-    sm = limb(pts, [0.005, 0.0105, 0.0125, 0.0125, 0.0125, 0.0125, 0.0125, 0.0125, 0.0125, 0.0125, 0.0125, 0.0105, 0.005], seg=5, n=2, flat=1.0)
+    sm = limb(pts, [0.005, 0.0105, 0.0125, 0.0125, 0.0125, 0.0125, 0.0125, 0.0125, 0.0125, 0.0125, 0.0125, 0.0105, 0.005], seg=5, n=1, flat=1.0)
     commit(sm, 'smile', 'Detail', col=(0.20, 0.09, 0.14), tag='smile')
     # Mundgruebchen
     for s in (1, -1):
@@ -281,19 +281,19 @@ def build_model(arm):
     # --- Augen (je 4 Einzelmeshes: Sklera, Iris, Pupille, Glanzlicht)
     d = EYE_DIR; q = d.to_track_quat('Z', 'Y').to_euler()   # lokales +Z -> Blickrichtung
     def eye(s):
-        bm = uvs((0.108, 0.108, 0.108), (0, 0, 0), seg=14, rings=10); xf(bm, EYE_C); return bm
+        bm = uvs((0.108, 0.108, 0.108), (0, 0, 0), seg=12, rings=8); xf(bm, EYE_C); return bm
     pair(eye, 'eye%', 'EyeW', smooth=True, tag='sclera')
     def iris(s):
-        c = V(EYE_C); bm = uvs((0.097, 0.097, 0.034), (0, 0, 0), seg=14, rings=6); xf(bm, (0, 0, 0), q); xf(bm, c + d * 0.079); return bm
+        c = V(EYE_C); bm = uvs((0.097, 0.097, 0.034), (0, 0, 0), seg=12, rings=5); xf(bm, (0, 0, 0), q); xf(bm, c + d * 0.079); return bm
     pair(iris, 'eye%', 'Detail', smooth=True, col=(0.96, 0.50, 0.08), tag='iris')
     def pup(s):
-        c = V(EYE_C); bm = uvs((0.056, 0.060, 0.022), (0, 0, 0), seg=12, rings=6); xf(bm, (0, 0, 0), q); xf(bm, c + d * 0.101); return bm
+        c = V(EYE_C); bm = uvs((0.056, 0.060, 0.022), (0, 0, 0), seg=10, rings=5); xf(bm, (0, 0, 0), q); xf(bm, c + d * 0.101); return bm
     pair(pup, 'eye%', 'Detail', smooth=True, col=(0.06, 0.03, 0.05), tag='pupil')
     def hl(s):
-        c = V(EYE_C) + d * 0.117 + V((-0.016, 0, 0.024)); bm = uvs((0.021, 0.021, 0.009), (0, 0, 0), seg=8, rings=5); xf(bm, (0, 0, 0), q); xf(bm, c); return bm
+        c = V(EYE_C) + d * 0.117 + V((-0.016, 0, 0.024)); bm = uvs((0.021, 0.021, 0.009), (0, 0, 0), seg=6, rings=4); xf(bm, (0, 0, 0), q); xf(bm, c); return bm
     pair(hl, 'eye%', 'EyeW', smooth=True, tag='highlight')
     def hl2(s):
-        c = V(EYE_C) + d * 0.110 + V((0.014, 0, -0.02)); bm = uvs((0.010, 0.010, 0.006), (0, 0, 0), seg=6, rings=4); xf(bm, (0, 0, 0), q); xf(bm, c); return bm
+        c = V(EYE_C) + d * 0.110 + V((0.014, 0, -0.02)); bm = uvs((0.010, 0.010, 0.006), (0, 0, 0), seg=5, rings=3); xf(bm, (0, 0, 0), q); xf(bm, c); return bm
     pair(hl2, 'eye%', 'EyeW', smooth=True, tag='highlight')
 
     # --- Fuehler: Stiel (weich auf 2 Knochen) + leuchtende Spitze
@@ -311,7 +311,7 @@ def build_model(arm):
         return blob((0.04, 0.04, 0.024), ANT['base'], sub=1, jit=0.04, seed=3)
     pair(ant_base, 'ant1%', 'Body', tag='antenna')
     def ant_tip(s):
-        t = ANT['tip']; bm = blob((0.05, 0.05, 0.05), (t[0] + 0.012, t[1] - 0.01, t[2] + 0.025), sub=3, jit=0.03, seed=5); return bm
+        t = ANT['tip']; return uvs((0.05, 0.05, 0.05), (t[0] + 0.012, t[1] - 0.01, t[2] + 0.025), seg=10, rings=7)
     pair(ant_tip, 'ant2%', 'KrGlow', smooth=True, tag='tip', col=(1, 1, 1))
 
     # --- Panzer: 3 ueberlappende, kantige Plattenschilde (dunkle Pflaume)
@@ -333,7 +333,7 @@ def build_model(arm):
                 pts = [H + V((-0.08, -0.02, 0.03)), H, mid1, K, mid2, A]; rad = [0.20, 0.20, 0.175, 0.14, 0.115, 0.105]
             else:
                 pts = [H + V((-0.07, 0, 0.03)), H, mid1, K, mid2, A]; rad = [0.125, 0.125, 0.105, 0.088, 0.076, 0.068]
-            bm = limb(pts, rad, seg=8, n=2, flat=1.0); jitter(bm, 0.004, 9 + (k == 'h')); return bm
+            bm = limb(pts, rad, seg=7, n=2, flat=1.0); jitter(bm, 0.004, 9 + (k == 'h')); return bm
         def leg_w(sfx, hp=hp, kn=kn, nm=nm):
             u = V(kn) - V(hp)   # Gewicht ueber Projektion entlang Oberschenkel -> Knie
             kv = V((kn[0], kn[1], kn[2]))
