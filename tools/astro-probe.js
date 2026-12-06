@@ -17,7 +17,7 @@ const HTML = 'file://' + path.join(__dirname, '..', 'gestrandet.html') + '?debug
       await dbg('d.advance(' + dt + ')'); await fr(2);
       const c = await E(() => { const d = window.__dbg, v = d.P.pos.clone(); v.y += 0.9; v.project(d.camera); return { x: (v.x * 0.5 + 0.5) * 1280, y: (1 - (v.y * 0.5 + 0.5)) * 720, cur: d.PM.glb && d.PM.glb.cur }; });
       const f = 'screenshots/seq_' + name + '_' + i + '.png'; const cx = Math.max(0, Math.min(1280 - 400, Math.round(c.x - 200))), cy = Math.max(0, Math.min(720 - 440, Math.round(c.y - 220)));
-      await page.screenshot({ path: f }); fs.writeFileSync(f + '.json', JSON.stringify({ cx, cy })); files.push(f);
+      await page.screenshot({ path: f, timeout: 180000 }); fs.writeFileSync(f + '.json', JSON.stringify({ cx, cy })); files.push(f);
     }
     console.log(name, 'clip', await dbg('d.PM.glb && d.PM.glb.cur'), 'v', await dbg('d.P.speedXZ'));
   };
