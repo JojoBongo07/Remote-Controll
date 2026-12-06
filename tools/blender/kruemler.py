@@ -156,7 +156,7 @@ BONES = [
     bn('shell', 'body', (0, -0.02, 0.70), (0, 0.12, 0.72)),
     bn('shell2', 'shell', (0, 0.14, 0.72), (0, 0.30, 0.64)),
     bn('shell3', 'shell2', (0, 0.34, 0.62), (0, 0.55, 0.50)),
-    bn('hold', 'body', (0, -0.46, 0.36), (0, -0.52, 0.36)),
+    bn('hold', 'body', (0, -0.50, 0.27), (0, -0.56, 0.27)),
 ]
 EYE_C = (0.150, -0.465, 0.715)
 EYE_DIR = V((0.30, -0.92, 0.12)).normalized()
@@ -270,11 +270,11 @@ def build_model(arm):
         ok, loc, nor, idx = hobj.ray_cast(V((s * 0.055, -0.70, 0.9)), V((0, 0, -1)))
         if ok: commit(blob((0.02, 0.015, 0.009), loc + V((0, 0, 0.0)), sub=1, jit=0.0), 'head', 'Detail', col=(0.16, 0.07, 0.12), tag='nose')
     # offener Mund (Scared): dunkelrote Scheibe + Zunge, per Knochen 'mouth' ein-/ausgeblendet
-    p, nr = surf(0.0, 0.485, off=0.0)
+    p, nr = surf(0.0, 0.468, off=0.0)
     q = nr.to_track_quat('Z', 'Y').to_euler()
-    om = blob((0.095, 0.07, 0.02), p + nr * 0.002, q, sub=2, jit=0.0)
+    om = blob((0.125, 0.085, 0.022), p + nr * 0.002, q, sub=2, jit=0.0)
     commit(om, 'mouth', 'Detail', col=(0.25, 0.04, 0.09), tag='mouth', smooth=True)
-    tg = blob((0.05, 0.028, 0.014), p + nr * 0.012 + V((0, 0, -0.022)), q, sub=1, jit=0.0)
+    tg = blob((0.07, 0.034, 0.016), p + nr * 0.014 + V((0, 0, -0.028)), q, sub=1, jit=0.0)
     commit(tg, 'mouth', 'Detail', col=(0.78, 0.30, 0.38), tag='mouth', smooth=True)
     kill(hobj)
 
@@ -426,13 +426,15 @@ def eul(e):
     return Rz @ Ry @ Rx
 
 EZ = np.array([0, 0, 1.0])
-def solve_leg(H, K, A, tgt, Wb, p0, bias, tilt_w):
+def solve_leg(H, K, A, tgt, Wb, p0, bias, tilt_w, kpref=None, wk=0.0):
     """2-Knochen-IK in Rest-Koerperraum. p = [e1(3), d, f] (W1 = eul(e1), W2 = eul((d,0,f))). Liefert p."""
     def res(p):
         W1 = eul(p[:3]); W2 = eul((p[3], 0, p[4]))
         pos = H + W1 @ (K - H) + W1 @ W2 @ (A - K)
         R = Wb @ W1 @ W2
-        return np.concatenate([sqrt(3000) * (pos - tgt), sqrt(0.06) * (p[:3] - bias[:3]), sqrt(0.12) * (p[3:] - bias[3:]), sqrt(tilt_w) * (R @ EZ - EZ)])
+        extra = []
+        if kpref is not None: extra = [sqrt(wk) * (H + W1 @ (K - H) - kpref)]
+        return np.concatenate(extra + [sqrt(3000) * (pos - tgt), sqrt(0.06) * (p[:3] - bias[:3]), sqrt(0.12) * (p[3:] - bias[3:]), sqrt(tilt_w) * (R @ EZ - EZ)])
     p = np.array(p0, float); mu = 1e-2; r = res(p); c = r @ r
     for _ in range(40):
         J = np.zeros((len(r), 5))
@@ -483,7 +485,8 @@ class Rig:
                 off = np.array(feet.get(key, (0, 0, 0)), float); tw = self.rest_ank[key] + off
                 tl = P + Wb.T @ (tw - rt - bt - P)
             bi = np.array(bias.get(key, (0, 0, 0, 0, 0)), float)
-            p = solve_leg(H, K, A, tl, Wb, self.prev[key], bi, tilt.get(key, 6.0))
+            kp = pose.get('kpref', {}).get(key)
+            p = solve_leg(H, K, A, tl, Wb, self.prev[key], bi, tilt.get(key, 6.0), None if kp is None else np.array(kp[0], float), 0.0 if kp is None else kp[1])
             self.prev[key] = p
             W[b1] = eul(p[:3]); W[b2] = eul((p[3], 0, p[4]))
         for pb in self.arm.pose.bones:
@@ -554,7 +557,7 @@ def clip_idle(t):
     pose.update(antennae(t, 1.0, 0.0, 0.14, 1.0))
     # Vorderpfoten vor der Brust, leichtes Fingerspiel
     pose['feet_body'] = {'fl': (0.15 + 0.005 * S(t), -0.43 + 0.01 * C(t), 0.31 + 0.012 * S(t + 0.2)), 'fr': (-0.15 - 0.005 * S(t), -0.43 + 0.01 * C(t + .3), 0.31 + 0.012 * S(t + 0.5))}
-    pose['leg_bias'] = {'fl': (0, 0, 0, 0, 0), 'fr': (0, 0, 0, 0, 0)}
+    pose['kpref'] = {'fl': ((0.40, -0.16, 0.27), 25.0), 'fr': ((-0.40, -0.16, 0.27), 25.0)}
     pose['tilt'] = {'fl': 0.05, 'fr': 0.05}
     pose['eye'] = blink(t); pose['feet'] = {'hl': (0, 0, 0), 'hr': (0, 0, 0)}
     return pose
@@ -583,7 +586,7 @@ def clip_carry(t):
             'shell': (0.03 * S(t * 2 + .2), 0, 0), 'shell2': (0.05 * S(t * 2 + .1), 0, 0), 'shell3': (0.06 * S(t * 2), 0, 0)}
     pose.update(antennae(t, 1.3, -0.5, 0.16, 2.0, 0.0))
     pose['feet'] = {'hl': g['hl'], 'hr': g['hr']}
-    pose['feet_body'] = {'fl': hands_hold(1, 0.14, -0.03, -0.02), 'fr': hands_hold(-1, 0.14, -0.03, -0.02)}
+    pose['feet_body'] = {'fl': hands_hold(1, 0.14, -0.03, -0.02), 'fr': hands_hold(-1, 0.14, -0.03, -0.02)}; pose['kpref'] = {'fl': ((0.40, -0.20, 0.25), 25.0), 'fr': ((-0.40, -0.20, 0.25), 25.0)}
     pose['tilt'] = {'hl': 0.8, 'hr': 0.8, 'fl': 0.05, 'fr': 0.05}; pose['eye'] = 1.0; pose['eyebig'] = 1.03
     return pose
 
@@ -612,7 +615,7 @@ def clip_grab(t):
         elif t < 0.5: u = sm((t - 0.32) / 0.18); tgt = grasp * (1 - u) + hold * u
         else: tgt = hold
         fb[key] = tuple(tgt + (np.array([0, 0.012 * sin(2 * pi * t * 3 + sg), 0.01 * sin(2 * pi * t * 2.3)]) if t > 0.5 else 0))
-    pose['feet_body'] = fb
+    pose['feet_body'] = fb; pose['kpref'] = {'fl': ((0.40, -0.20, 0.27), 25.0), 'fr': ((-0.40, -0.20, 0.27), 25.0)}
     hl = np.array([0, 0, 0.0]); pose['feet'] = {'hl': (0, 0, 0), 'hr': (0, 0, 0)}
     pose['tilt'] = {'fl': 0.05, 'fr': 0.05, 'hl': 3.0, 'hr': 3.0}
     pose['hold_t'] = (0, -0.20 * (1 - sm((t - 0.2) / 0.3)) + 0.0, -0.30 * (1 - sm((t - 0.2) / 0.3)))   # Brocken wird vom Boden hochgezogen
@@ -642,7 +645,7 @@ def clip_scared(t):
         up = np.array([sg * 0.40, -0.40, 0.66 + 0.05 * (1 - sg) * 0]); rest = np.array(RESTANK[key])
         h = 0.5 * fear + 0.5 * air; kk = np.array([sg * 0.012 * sin(2 * pi * t * 10 + sg) * trem, 0, 0.015 * sin(2 * pi * t * 12) * trem])
         fb[key] = tuple(rest * (1 - fear) + up * fear + kk)
-    pose['feet_body'] = fb
+    pose['feet_body'] = fb; pose['kpref'] = {'fl': ((0.50, -0.12, 0.62), 12.0), 'fr': ((-0.50, -0.12, 0.62), 12.0)}
     # Hinterbeine: in der Luft angezogen, bei der Landung weit auseinander
     ft = {}
     for key, sg in (('hl', 1), ('hr', -1)):
@@ -718,7 +721,9 @@ def previews(rig):
     os.makedirs(PREV, exist_ok=True)
     quick = '--quick' in sys.argv
     co = setup_render(samples=16 if quick else 48)
-    def pose(fn, t): rig.reset_warm(); rig.apply(fn(t)); bpy.context.view_layer.update()
+    def pose(fn, t, peb=False):
+        bpy.data.objects['Pebble'].hide_render = not peb; bpy.data.objects['Pebble'].hide_viewport = not peb
+        rig.reset_warm(); rig.apply(fn(t)); bpy.context.view_layer.update()
     T = (0, -0.05, 0.50)
     pose(clip_idle, 0.0)
     shoot(co, 'front', (0, -4.0, 0.62), T, 50, (640, 640)); shoot(co, 'side', (4.0, 0, 0.62), T, 50, (700, 640)); shoot(co, 'back', (0, 4.0, 0.62), T, 50, (640, 640))
@@ -726,11 +731,11 @@ def previews(rig):
     shoot(co, 'three_quarter', (2.3, -2.8, 1.1), (0, -0.1, 0.45), 50, (900, 800))
     pose(clip_sneak, 0.1); shoot(co, 'pose_sneak', (2.6, -2.7, 1.0), (0, -0.05, 0.38), 50, (800, 640))
     # Grab: Haltepose
-    pose(clip_grab, 0.62); shoot(co, 'pose_grab', (2.0, -2.5, 1.0), (0, -0.2, 0.45), 50, (800, 700))
+    pose(clip_grab, 0.62, True); shoot(co, 'pose_grab', (2.0, -2.5, 1.0), (0, -0.2, 0.45), 50, (800, 700))
     pose(clip_scared, 0.42); shoot(co, 'pose_scared', (2.3, -2.7, 1.0), (0, -0.05, 0.55), 50, (800, 700))
     if quick: return
     pose(clip_run, 0.15); shoot(co, 'pose_run', (3.0, -2.4, 0.9), (0, 0, 0.4), 50, (800, 640))
-    pose(clip_carry, 0.15); shoot(co, 'pose_carry', (3.0, -2.4, 0.9), (0, 0, 0.4), 50, (800, 640))
+    pose(clip_carry, 0.15, True); shoot(co, 'pose_carry', (3.0, -2.4, 0.9), (0, 0, 0.4), 50, (800, 640))
     pose(clip_idle, 0.25); shoot(co, 'closeup', (0.9, -1.35, 0.9), (0, -0.4, 0.62), 60, (800, 800))
     pose(clip_scared, 0.42); shoot(co, 'closeup_scared', (0.9, -1.55, 0.95), (0, -0.4, 0.66), 60, (800, 800))
     # Blaetterbare Posen-Leiste
