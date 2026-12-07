@@ -144,6 +144,41 @@ const ok = (name, cond, extra) => { checks.push({ name, ok: !!cond }); console.l
   ok('Karte geschlossen', await E(() => document.getElementById('map').classList.contains('hidden')));
 
   }
+  if (run('Neu')) {
+  console.log('== Ausdauer, Meteoritenfänger, GLB-Clips');
+  await dbg('d.unlockAll()'); await dbg('d.teleport("base")'); await dbg('d.setTime(0.12)');
+  const stamMax = await dbg('CONFIG.upg.stamina.values.length - 1');
+  const refill = {};
+  for (const lv of [0, stamMax]) {
+    await dbg('(function(){ d.G().lvl.stamina = ' + lv + '; d.P.stamina = 0; d.P.exhausted = false; d.P.stamDelay = 0; return 0; })()');
+    await dbg('d.advance(2.0)'); const a = await dbg('d.P.stamina / CONFIG.upg.stamina.values[' + lv + ']');
+    await dbg('d.advance(2.0)'); const b = await dbg('d.P.stamina / CONFIG.upg.stamina.values[' + lv + ']'); refill[lv] = [a, b];
+    ok('Ausdauer Stufe ' + lv + ': Auffüllzeit unabhängig vom Maximum (2 s ≈ 55%, 4 s voll)', a > 0.5 && a < 0.65 && b > 0.99, a.toFixed(2) + ' / ' + b.toFixed(2));
+  }
+  await dbg('(function(){ d.G().lvl.stamina = ' + stamMax + '; return 0; })()');
+  // Meteoritenfänger: erst nach dem Triebwerk baubar, erzeugt Sternmetall, braucht Energie
+  await dbg('d.finishParts(2)'); await dbg('d.giveAll()'); await dbg('(function(){ for (let i=0;i<9;i++){ d.G().machines[i]=null; } return 0; })()');
+  await dbg('d.openWindow("pad", 8)'); await page.waitForTimeout(200);
+  ok('Meteoritenfänger vor dem Triebwerk gesperrt', await E(() => /Freigeschaltet nach/.test(document.getElementById('wincard').innerHTML)));
+  await dbg('d.closeWindow()'); await dbg('d.finishParts(3)'); await dbg('d.openWindow("pad", 8)'); await page.waitForTimeout(200);
+  await page.click('#wincard [data-act=build][data-t=fanger]'); await page.waitForTimeout(300);
+  ok('Meteoritenfänger gebaut', await dbg('d.G().machines[8] && d.G().machines[8].type === "fanger"'));
+  ok('Meteoritenfänger-Modell vorhanden', await dbg('!!(d.PAD[8].mach && d.PAD[8].mach.dish && d.PAD[8].mach.mag)'));
+  await dbg('d.closeWindow()');
+  const s0 = await dbg('d.G().store.stern'); await dbg('d.advance(60)'); const s1 = await dbg('d.G().store.stern');
+  ok('Meteoritenfänger erzeugt Sternmetall', s1 > s0 + 0.5, (s1 - s0).toFixed(2) + ' in 60 s');
+  const e = await dbg('({ sup: energySupply(d.G().machines), dem: energyDemand(d.G().machines) })'); ok('Meteoritenfänger verbraucht Energie', e.dem > 0, JSON.stringify(e));
+  await dbg('(function(){ const p = d.PAD[8], r = Math.hypot(p.x, p.z), ux = p.x / r, uz = p.z / r; d.goto(p.x - ux * 9, p.z - uz * 9); d.face(Math.atan2(-ux, -uz), 0.25); d.P.camDist = 6; d.P.camWant = 6; d.setTime(0.2); return 0; })()'); await dbg('d.advance(0.3)');
+  await shot('22_fanger', 8);
+  // Meteoritenschauer werden nach dem Raketenbau dichter
+  const t0 = await dbg('meteorTier(0)'), t4 = await dbg('meteorTier(4)'); ok('Meteor-Stufen: mehr/häufiger/ergiebiger nach Lebenserhaltung', t4.iv < t0.iv && t4.yd > t0.yd && t4.cnt > t0.cnt, JSON.stringify(t4));
+  // GLB-Clips
+  ok('Astronaut-GLB geladen', await dbg('!!d.PM.glb'), await dbg('d.PM.glbFail'));
+  const seen = {};
+  for (const c of ['Idle', 'Walk', 'Run', 'Jump', 'Mine', 'Jet']) { await dbg('(function(){ d.PM.glb.force = "' + c + '"; return 0; })()'); await dbg('d.advance(0.6)'); seen[c] = await dbg('d.PM.glb.cur + "/" + d.PM.glb.A["' + c + '"].getEffectiveWeight().toFixed(2)'); }
+  await dbg('(function(){ d.PM.glb.force = null; return 0; })()');
+  ok('GLB-Clips schalten um (Idle/Walk/Run/Jump/Mine/Jet)', Object.entries(seen).every(([k, v]) => v.split('/')[0] === k && +v.split('/')[1] > 0.9), JSON.stringify(seen));
+  }
   if (run('Zonen')) {
   console.log('== Zonen (Tag/Nacht)');
   await dbg('d.unlockAll()'); await dbg('d.buildAll(5)');
@@ -290,7 +325,7 @@ const ok = (name, cond, extra) => { checks.push({ name, ok: !!cond }); console.l
   await dbg('d.advance(2)');
   // Abbau im Stand
   await dbg('d.teleportNode("stein")'); await dbg('d.G().pack.stein = 0'); await page.mouse.move(640, 360); await dbg('d.advance(0.5)');
-  await page.mouse.down({ button: 'left' }); await page.waitForFunction(() => window.__dbg.MN.beamOn, null, { timeout: 15000 }).catch(() => {}); await dbg('d.advance(0.8)');
+  await page.mouse.down({ button: 'left' }); await page.waitForFunction(() => window.__dbg.MN.beamOn, null, { timeout: 15000 }).catch(() => {}); await dbg('(function(){ const t = d.MN.target; if (t) { t.hp = t.max = 1e6; } return 0; })()'); await dbg('d.advance(0.8)');
   ok('Clip Mine beim Abbauen', (await clip()) === 'Mine', (await clip()) + ' ' + (await dbg('JSON.stringify({ beam: d.MN.beamOn, tg: !!d.MN.target, v: d.P.speedXZ, g: d.P.grounded, pack: d.G().pack })')));
   ok('Abbau-Strahl startet am ToolTip', await dbg('(function(){ const w = new THREE.Vector3(); d.PM.tip.getWorldPosition(w); return d.PM.beam.visible && w.distanceTo(d.P.pos) > 0.3 && w.y > d.P.pos.y + 0.3; })()'));
   await camAt(0.9, 3.6, 0.15); await shot('33_astro_mine', 6);

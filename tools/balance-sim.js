@@ -7,8 +7,8 @@ const html = fs.readFileSync(HTML, 'utf8');
 const cfgTxt = html.match(/\/\*CONFIG_START\*\/([\s\S]*?)\/\*CONFIG_END\*\//)[1].replace(/^\s*const CONFIG\s*=\s*/, '').replace(/;\s*$/, '');
 const CONFIG = JSON.parse(cfgTxt);
 const coreTxt = html.match(/\/\*CORE_START\*\/([\s\S]*?)\/\*CORE_END\*\//)[1];
-const CORE = new Function('CONFIG', coreTxt + '\nreturn {RES,machMul,energySupply,energyDemand,energyEff,produceTick,canPay,pay};')(CONFIG);
-const { produceTick, energyEff, canPay, pay } = CORE;
+const CORE = new Function('CONFIG', coreTxt + '\nreturn {RES,meteorTier,machMul,energySupply,energyDemand,energyEff,produceTick,canPay,pay};')(CONFIG);
+const { produceTick, energyEff, canPay, pay, meteorTier } = CORE;
 const U = CONFIG.upg, M = CONFIG.mach, R = CONFIG.res, MI = CONFIG.mining, PL = CONFIG.player, SIM = CONFIG.sim;
 
 function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -30,6 +30,7 @@ function run(opt) {
   for (const id in U) S.lvl[id] = 0;
   let gi = 0, busy = 0, trip = null, nextMeteor = CONFIG.meteor.first, nightDone = -1;
   const has = id => S.lvl[id] > 0;
+  const partsDone = () => GOALS.slice(0, gi).filter(g => g.k === 'part').length;
   const zoneUnlocked = zid => { const z = CONFIG.zones.find(z => z.id === zid); return !z.req || has(z.req); };
   const zoneOk = r => { const z = R[r].zone; return z === undefined ? false : zoneUnlocked(CONFIG.zones[z].id); };
   const stats = () => ({ cap: U.cap.values[S.lvl.cap], dps: MI.dps * U.dps.values[S.lvl.dps], speed: U.speed.values[S.lvl.speed], stam: U.stamina.values[S.lvl.stamina] });
@@ -87,7 +88,7 @@ function run(opt) {
       const rv = rateVec(), st = stats(), hd = [];
       for (const r in c) {
         const def = c[r] - store[r]; if (def <= 0) continue;
-        if (r === 'stern') { const sr = 2 * catchP * R.stern.node.yield * 1.4 / ((CONFIG.meteor.min + CONFIG.meteor.max) / 2); T = Math.max(T, def / sr); continue; }
+        if (r === 'stern') { const tr = meteorTier(partsDone()), sr = (2 + tr.cnt) * catchP * R.stern.node.yield * tr.yd * 1.4 / (((CONFIG.meteor.min + CONFIG.meteor.max) / 2) * tr.iv) + Math.max(0, rv.stern || 0); T = Math.max(T, def / sr); continue; }
         if (!HANDRES.includes(r)) { T = Math.max(T, rv[r] > 0 ? def / rv[r] : 1e5); continue; }
         const ok = R[r].zone === 0 || zoneOk(r);
         hd.push({ def, m: Math.max(0, rv[r]), h: ok ? handRate(r, st) : 1e-4 });
@@ -102,8 +103,10 @@ function run(opt) {
     const out = [];
     const counts = {}; S.ms.forEach(m => { if (m) counts[m.type] = (counts[m.type] || 0) + 1; });
     const free = S.ms.findIndex(m => !m);
+    let sternNeed = -S.store.stern; for (let k = gi; k < GOALS.length; k++) sternNeed += goalCost(GOALS[k]).stern || 0;
     for (const t in M) {
-      if (free >= 0 && (counts[t] || 0) < M[t].maxCount) out.push({ kind: 'build', t, cost: M[t].costs[0], name: M[t].name + ' bauen' });
+      if (t === 'fanger' && sternNeed <= 2) continue;   // Spieler baut/verbessert den Fänger nur, solange Sternmetall noch fehlt
+      if (free >= 0 && (counts[t] || 0) < M[t].maxCount && partsDone() >= (M[t].reqParts || 0)) out.push({ kind: 'build', t, cost: M[t].costs[0], name: M[t].name + ' bauen' });
       S.ms.forEach((m, i) => { if (m && m.type === t && m.level < M[t].max) out.push({ kind: 'mup', i, t, cost: M[t].costs[m.level], name: M[t].name + ' → Stufe ' + (m.level + 1) }); });
     }
     for (const id of ECON) { const u = U[id]; if (S.lvl[id] < u.costs.length) out.push({ kind: 'upg', id, cost: u.costs[S.lvl[id]], name: u.name + ' Stufe ' + (S.lvl[id] + 1) }); }
@@ -118,6 +121,11 @@ function run(opt) {
     const hz = ['eis', 'glut', 'spore', 'leere'].filter(r => need.has(r) && zoneOk(r));
     if (hz.length && !m('hangar')) return find(c => c.kind === 'build' && c.t === 'hangar');
     if (hz.length && m('hangar')) { const lv = Math.min(...hz.map(r => M.hangar.unlock[r])); if (m('hangar').level < lv) return find(c => c.kind === 'mup' && c.t === 'hangar'); }
+    // Meteoritenfaenger: nach dem Triebwerk, solange Sternmetall fuer die naechsten Ziele fehlt (bis Stufe 4)
+    if (need.has('stern') && partsDone() >= M.fanger.reqParts && S.store.stern < Math.max(...[0, 1, 2].map(k => GOALS[gi + k] ? goalCost(GOALS[gi + k]).stern || 0 : 0))) {
+      if (!m('fanger') && S.ms.some(x => !x)) return find(c => c.kind === 'build' && c.t === 'fanger');
+      if (m('fanger') && m('fanger').level < 4) return find(c => c.kind === 'mup' && c.t === 'fanger');
+    }
     return null;
   }
   function apply(c) {
@@ -220,9 +228,10 @@ function run(opt) {
       if (rng() < SIM.theftChance) { const rs = Object.keys(S.store).filter(r => S.store[r] > 20 && r !== 'stern'); if (rs.length) { const r = rs[Math.floor(rng() * rs.length)]; S.store[r] -= S.store[r] * CONFIG.kru.steal; } }
     }
     if (S.t >= nextMeteor) {
-      const k = CONFIG.meteor.countMin + Math.floor(rng() * (CONFIG.meteor.countMax - CONFIG.meteor.countMin + 1));
-      for (let i = 0; i < k; i++) { S.meteors++; if (rng() < catchP) { S.caught++; S.store.stern += R.stern.node.yield * (1 + (rng() < pf ? 1 : 0.2)); busy += SIM.meteorDetour; } }
-      nextMeteor = S.t + CONFIG.meteor.min + rng() * (CONFIG.meteor.max - CONFIG.meteor.min);
+      const tr = meteorTier(partsDone()), k = CONFIG.meteor.countMin + Math.floor(rng() * (CONFIG.meteor.countMax - CONFIG.meteor.countMin + 1)) + tr.cnt;
+      let sNeed = -S.store.stern; for (let q = gi; q < Math.min(GOALS.length, gi + 3); q++) sNeed += goalCost(GOALS[q]).stern || 0;   // Spieler sammelt Sternmetall nur fuer die naechsten Ziele
+      for (let i = 0; i < k; i++) { S.meteors++; if (sNeed > 0 && rng() < catchP) { sNeed -= R.stern.node.yield * tr.yd; S.caught++; S.store.stern += R.stern.node.yield * tr.yd * (1 + (rng() < pf ? 1 : 0.2)); busy += SIM.meteorDetour; } }
+      nextMeteor = S.t + (CONFIG.meteor.min + rng() * (CONFIG.meteor.max - CONFIG.meteor.min)) * tr.iv;
     }
     if (busy > 0) { busy--; if (busy > 0) continue; }
     if (trip) {
@@ -234,14 +243,14 @@ function run(opt) {
     trip = planTrip(); busy = trip.time;
   }
   S.rates = rateVec(); S.eff = energyEff(S.ms);
-  return S;
+  S.gi = gi; return S;
 }
 
 function report(name, S, full) {
   const L = [];
   const mm = t => (t / 60).toFixed(1).padStart(5) + ' min';
   L.push('=== ' + name + ' ===');
-  if (!S.done) L.push('!! NICHT GESTARTET innerhalb ' + SIM.maxMin + ' min');
+  if (!S.done) { L.push('!! NICHT GESTARTET innerhalb ' + SIM.maxMin + ' min; Ziel ' + (GOALS[S.gi] ? goalName(GOALS[S.gi]) : '-') + ' Lager ' + JSON.stringify(Object.fromEntries(Object.entries(S.store).map(([k, v]) => [k, Math.round(v)])))); }
   L.push('Start (Launch): ' + mm(S.t) + '   größte Kaufpause: ' + (S.maxGap / 60).toFixed(1) + ' min (ab Minute ' + (S.gapAt / 60).toFixed(1) + ')');
   const list = full ? S.log : S.log.filter(e => e.kind === 'goal');
   for (const e of list) L.push('  ' + mm(e.t) + '  ' + e.txt);

@@ -34,16 +34,17 @@ MAT_DEF = [  # name, color, rough, emissive
     ('EyeW',   '#fbf6ee', 0.22, None),
     ('Detail', '#ffffff', 0.45, None),     # Farbe kommt aus der Vertexfarbe (Iris, Pupille, Mund, Erz)
 ]
-MATS = {}
+MATS = {}; MATCOL = {}
 def make_mats():
     for i, (n, c, r, em) in enumerate(MAT_DEF):
         mat = bpy.data.materials.new(n); mat.use_nodes = True
         nt = mat.node_tree; b = nt.nodes['Principled BSDF']
+        b.inputs['Base Color'].default_value = (1, 1, 1, 1); MATCOL[n] = lin(c)
         b.inputs['Roughness'].default_value = r; b.inputs['Metallic'].default_value = 0.0
         # Vertexfarbe * Basisfarbe (wie glTF es beim Export macht)
         ca = nt.nodes.new('ShaderNodeVertexColor'); ca.layer_name = 'Col'
         mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs[0].default_value = 1.0
-        mx.inputs[6].default_value = lin(c)
+        mx.inputs[6].default_value = (1, 1, 1, 1)   # Materialfarbe steckt in der Vertexfarbe (glTF-Export liest keine Mix-Knoten)
         nt.links.new(ca.outputs['Color'], mx.inputs[7]); nt.links.new(mx.outputs[2], b.inputs['Base Color'])
         if em:
             b.inputs['Emission Color'].default_value = lin(em); b.inputs['Emission Strength'].default_value = 0.9
@@ -270,11 +271,11 @@ def build_model(arm):
         ok, loc, nor, idx = hobj.ray_cast(V((s * 0.055, -0.70, 0.9)), V((0, 0, -1)))
         if ok: commit(blob((0.02, 0.015, 0.009), loc + V((0, 0, 0.0)), sub=1, jit=0.0), 'head', 'Detail', col=(0.16, 0.07, 0.12), tag='nose')
     # offener Mund (Scared): dunkelrote Scheibe + Zunge, per Knochen 'mouth' ein-/ausgeblendet
-    p, nr = surf(0.0, 0.44, off=0.0)
+    p, nr = surf(0.0, 0.455, off=0.0)
     q = nr.to_track_quat('Z', 'Y').to_euler()
-    om = blob((0.10, 0.072, 0.036), p - nr * 0.016, q, sub=2, jit=0.0)
-    commit(om, 'mouth', 'Detail', col=(0.30, 0.05, 0.10), tag='mouth', smooth=True)
-    tg = blob((0.055, 0.03, 0.02), p - nr * 0.006 + V((0, 0, -0.03)), q, sub=1, jit=0.0)
+    om = blob((0.15, 0.10, 0.02), p - nr * 0.012, q, sub=2, jit=0.0)
+    commit(om, 'mouth', 'Detail', col=(0.10, 0.015, 0.04), tag='mouth', smooth=True)
+    tg = blob((0.085, 0.045, 0.012), p - nr * 0.002 + V((0, 0, -0.04)), q, sub=1, jit=0.0)
     commit(tg, 'mouth', 'Detail', col=(0.85, 0.34, 0.42), tag='mouth', smooth=True)
     kill(hobj)
 
@@ -312,7 +313,7 @@ def build_model(arm):
     pair(ant_base, 'ant1%', 'Body', tag='antenna')
     def ant_tip(s):
         t = ANT['tip']; return uvs((0.05, 0.05, 0.05), (t[0] + 0.012, t[1] - 0.01, t[2] + 0.025), seg=10, rings=7)
-    pair(ant_tip, 'ant2%', 'KrGlow', smooth=True, tag='tip', col=(1, 1, 1))
+    pair(ant_tip, 'ant2%', 'KrGlow', smooth=True, tag='tip')
 
     # --- Panzer: 3 ueberlappende, kantige Plattenschilde (dunkle Pflaume)
     def plate(c, r, rot, seed, sub=2, jit=0.11):
@@ -412,7 +413,7 @@ def finish_master(arm):
             ao *= 0.88 + 0.12 * (n.z * 0.5 + 0.5)
             if tag in ('plate1', 'plate2', 'plate3', 'chip'): ao = 0.80 + 0.28 * min(1.0, max(0.0, (c.z - 0.35) / 0.4)); v = 0.88 + 0.2 * hn(c * 47.0, 5)
             k = v * ao
-        col = (k, k, k, 1) if base is None else (base[0] * k, base[1] * k, base[2] * k, 1)
+        col = (MATCOL[m][0] * k, MATCOL[m][1] * k, MATCOL[m][2] * k, 1) if base is None else (base[0] * k, base[1] * k, base[2] * k, 1)
         if tag in ('iris',): col = (base[0], base[1], base[2], 1)
         for li in p.loop_indices: ca.data[li].color = col
     me.color_attributes.active_color = ca
@@ -635,7 +636,7 @@ def clip_scared(t):
     pose['root_t'] = (0, 0.14 * sm((t - 0.12) / 0.38) * (1 - sm((t - 0.5) / 0.5)) * 0, 0.26 * air)
     pose['body_t'] = (0, 0.06 * fear, -0.07 * pre - 0.06 * land + 0.01 * sin(2 * pi * t * 9) * trem)
     pose['body'] = (0.1 * pre - 0.32 * fear + 0.1 * land + 0.02 * sin(2 * pi * t * 8) * trem, 0.0, 0.03 * sin(2 * pi * t * 9) * trem)
-    pose['head'] = (-0.14 * fear + 0.1 * land, 0.0, 0.05 * sin(2 * pi * t * 7) * trem)
+    pose['head'] = (0.06 * fear + 0.1 * land, 0.0, 0.05 * sin(2 * pi * t * 7) * trem)
     pose['shell'] = (-0.06 * air + 0.05 * land, 0, 0); pose['shell2'] = (-0.10 * air + 0.08 * land, 0, 0); pose['shell3'] = (-0.14 * air + 0.12 * land, 0, 0)
     for sfx, sg in (('.L', 1), ('.R', -1)):
         pose['ant1' + sfx] = (-0.25 * fear + 0.05 * sin(2 * pi * t * 11 + sg) * (0.5 + fear), 0, sg * 0.25 * fear)
@@ -760,6 +761,13 @@ def main():
         T = (0, -0.05, 0.50)
         shoot(co, 'm_front', (0, -4.0, 0.62), T, 50); shoot(co, 'm_side', (4.0, 0, 0.62), T, 50); shoot(co, 'm_back', (0, 4.0, 0.62), T, 50)
         shoot(co, 'm_34', (2.3, -2.8, 1.1), (0, -0.1, 0.45), 50)
+        return
+    if '--face' in sys.argv:
+        os.makedirs(PREV, exist_ok=True); co = setup_render((560, 560), 12)
+        def fp(fn, t, nm, loc, tgt, lens=70):
+            bpy.data.objects['Pebble'].hide_render = True; rig.reset_warm(); rig.apply(fn(t)); bpy.context.view_layer.update(); shoot(co, nm, loc, tgt, lens)
+        fp(clip_scared, 0.42, 'f_scared', (0.6, -2.4, 1.5), (0, -0.5, 0.6)); fp(clip_scared, 0.42, 'f_scared_s', (2.4, -0.9, 0.95), (0, -0.5, 0.62), 60)
+        fp(clip_idle, 0.25, 'f_idle', (0.5, -2.2, 0.8), (0, -0.4, 0.5)); fp(clip_idle, 0.35, 'f_blink', (0.3, -1.5, 0.8), (0, -0.5, 0.62))
         return
     if '--previews' in sys.argv and '--no-export' in sys.argv:
         previews(rig); return

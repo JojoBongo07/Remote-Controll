@@ -9,9 +9,9 @@ const costs = (n, fn) => Array.from({ length: n }, (_, i) => { const o = fn(i), 
 
 const P = JSON.parse(process.env.GP || '{}'); // optionale Overrides fuer Experimente
 const cfg = {};
-cfg.world = { size: 500, baseR: 92, plateauH: 16, zoneR: 165, padCount: 8 };
+cfg.world = { size: 500, baseR: 92, plateauH: 16, zoneR: 165, padCount: 9 };
 cfg.time = { day: 360, dayFrac: 0.6667, start: 0.1 };
-cfg.player = { speed: 5.2, sprint: 1.55, stamina: 5, regen: 1.2, jump: 6.6, gravity: 19, cap: 20, range: 4, jetV: 8, fuel: 4.5, fuelRegen: 0.9, hazardTime: 6, hazardRecover: 3, loss: 0.5 };
+cfg.player = { speed: 5.2, sprint: 1.55, stamina: 5, refill: 3.5, regenDelay: 0.4, jump: 6.6, gravity: 19, cap: 20, range: 4, jetV: 8, fuel: 4.5, fuelRegen: 0.9, hazardTime: 6, hazardRecover: 3, loss: 0.5 };
 cfg.mining = { dps: 1, ring: 1.2, window: 0.17, perfectBoost: 0.38, perfectMult: 2, comboAdd: 0.25, comboMax: 3, missSlow: 0.55, missTime: 1.1, night: 2, switchTime: 1.6 };
 cfg.res = {
   stein:  { name: 'Stein',         color: '#aab0b8', value: 1,   zone: 0, node: { hp: 4,  yield: 4, regrow: 40, count: 70 } },
@@ -80,6 +80,8 @@ M.solar = { name: 'Solarfeld', desc: 'Liefert Energie für alle Maschinen.', max
   costs: costs(14, i => ({ stein: geo(50, 1.5, i), faser: geo(30, 1.5, i), stahl: i >= 2 ? geo(12, 1.55, i - 2) : 0, eis: i >= 6 ? geo(25, 1.5, i - 6) : 0 })) };
 M.reaktor = { name: 'Fusionsreaktor', desc: 'Starke Energiequelle.', max: 10, maxCount: 1, supply: 14, power: true,
   costs: costs(10, i => ({ stahl: geo(250, 1.6, i), legierung: geo(50, 1.6, i), glut: geo(120, 1.5, i), spore: i >= 3 ? geo(50, 1.5, i - 3) : 0 })) };
+M.fanger = { name: 'Meteoritenfänger', desc: 'Schale + Magnetfänger: sammelt Sternmetall aus dem Meteoritenstaub. Baubar nach dem Triebwerk.', max: 10, maxCount: 1, rg: P.fg || 1.4, en: 1.4, reqParts: 3, rate: { stern: P.fr || 0.03 },
+  costs: costs(10, i => ({ stahl: geo(120, 1.55, i), legierung: geo(20, 1.55, i), glut: geo(30, 1.5, i), eis: i >= 3 ? geo(60, 1.5, i - 3) : 0 })) };
 cfg.mach = M;
 cfg.energy = { base: 2.5 };
 cfg.tower = { cost: { stein: 120, faser: 120, stahl: 50 }, richChance: 0.12, richMult: 1.5 };
@@ -93,7 +95,8 @@ cfg.rocket = [
   { id: 'kern', name: 'Leerenkern-Antrieb', desc: 'Der Sprung durch die Leere. Das Herzstück.', cost: { leere: 600, stern: 28, legierung: 400, spore: 300, glut: 350 } }
 ];
 cfg.launch = { cost: { stahl: 1300, legierung: 450, glut: 500, eis: 500 } };
-cfg.meteor = { min: 240, max: 360, first: 300, countMin: 1, countMax: 3, life: 75, warn: 14 };
+cfg.meteor = { min: 240, max: 360, first: 300, countMin: 1, countMax: 3, life: 75, warn: 14,
+  tiers: P.tiers || [{ parts: 3, iv: 0.8, cnt: 0, yd: 1.2 }, { parts: 4, iv: 0.6, cnt: 1, yd: 1.5 }] };
 cfg.kru = { maxNight: 5, steal: 0.04, speed: 3.6, spawnEvery: 14 };
 cfg.sim = { stationTime: 6, itemTime: 3, perfect: 0.3, catch: 0.6, nodeRows: 1, payback: 600, horizon: 1, theftChance: 0.7, meteorDetour: 45, sprintFrac: 0.5, maxMin: 400 };
 Object.assign(cfg.sim, P.sim || {});

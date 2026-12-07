@@ -71,6 +71,8 @@ def main(src, dst):
             arr = np.frombuffer(bin0, dt, count=cnt * nc, offset=off).reshape(cnt, nc)
         k = conv.get(i); target = None
         if k == 'COLOR_0':
+            if arr.dtype == np.uint16: arr = arr.astype(np.float32) / 65535.0
+            elif arr.dtype == np.uint8: arr = arr.astype(np.float32) / 255.0
             arr = np.clip(np.round(arr[:, :4].astype(np.float32) * 255), 0, 255).astype(np.uint8) if arr.shape[1] == 4 else np.concatenate([np.clip(np.round(arr * 255), 0, 255).astype(np.uint8), np.full((cnt, 1), 255, np.uint8)], 1)
             a['type'] = 'VEC4'; a['componentType'] = 5121; a['normalized'] = True; target = 34962
         elif k == 'JOINTS_0':
