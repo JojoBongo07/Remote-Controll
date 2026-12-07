@@ -761,6 +761,13 @@ def main():
         shoot(co, 'm_front', (0, -4.0, 0.62), T, 50); shoot(co, 'm_side', (4.0, 0, 0.62), T, 50); shoot(co, 'm_back', (0, 4.0, 0.62), T, 50)
         shoot(co, 'm_34', (2.3, -2.8, 1.1), (0, -0.1, 0.45), 50)
         return
+    if '--face' in sys.argv:
+        os.makedirs(PREV, exist_ok=True); co = setup_render((560, 560), 12)
+        def fp(fn, t, nm, loc, tgt, lens=70):
+            bpy.data.objects['Pebble'].hide_render = True; rig.reset_warm(); rig.apply(fn(t)); bpy.context.view_layer.update(); shoot(co, nm, loc, tgt, lens)
+        fp(clip_scared, 0.42, 'f_scared', (0.5, -2.2, 0.95), (0, -0.5, 0.62)); fp(clip_scared, 0.42, 'f_scared_s', (2.4, -0.9, 0.95), (0, -0.5, 0.62), 60)
+        fp(clip_idle, 0.25, 'f_idle', (0.5, -2.2, 0.8), (0, -0.4, 0.5)); fp(clip_idle, 0.35, 'f_blink', (0.3, -1.5, 0.8), (0, -0.5, 0.62))
+        return
     if '--previews' in sys.argv and '--no-export' in sys.argv:
         previews(rig); return
     make_actions(arm, rig)
