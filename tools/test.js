@@ -178,6 +178,9 @@ const ok = (name, cond, extra) => { checks.push({ name, ok: !!cond }); console.l
   // Regression: Zusatzdrehungen (Kopf/Arm) dürfen sich in Haltephasen nicht Frame für Frame aufsummieren
   const drift = await dbg('(function(){ const G = d.PM.glb; G.force = "Mine"; G.cur = "Mine"; for (const k in G.A) { G.A[k].w = k === "Mine" ? 1 : 0; G.A[k].timeScale = 0; } for (let j = 0; j < 10; j++) d.advance(1/60); const q1 = G.N.head.quaternion.clone(), r1 = G.N.upper_armR.quaternion.clone(); for (let j = 0; j < 90; j++) d.advance(1/60); const a = Math.max(q1.angleTo(G.N.head.quaternion), r1.angleTo(G.N.upper_armR.quaternion)); for (const k in G.A) G.A[k].timeScale = 1; G.force = null; return a; })()');
   ok('Astronaut: keine aufsummierte Verdrehung in Haltepose (90 Frames)', drift < 0.01, drift.toFixed(4));
+  // Regression: jedes animierte Astronaut-Teil muss ein Skinning-Shader-Programm haben (Material nicht mit starren Teilen teilen)
+  const unsk = await dbg('(function(){ const R = d.renderer2, gl = R.getContext(), bad = []; d.PM.glb.root.traverse(o => { if (!o.isSkinnedMesh) return; const pr = R.properties.get(o.material), prog = pr.program; if (!prog) { bad.push(o.material.name + ":kein Programm"); return; } if (!gl.getUniformLocation(prog.program, "boneTexture") && !gl.getUniformLocation(prog.program, "boneMatrices[0]")) bad.push(o.material.name); }); return bad.join(","); })()');
+  ok('Astronaut: alle animierten Teile werden mit Skelett gezeichnet', unsk === '', unsk || 'alle 12');
   }
   if (run('Zonen')) {
   console.log('== Zonen (Tag/Nacht)');
