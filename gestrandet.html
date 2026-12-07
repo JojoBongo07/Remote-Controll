@@ -2415,7 +2415,13 @@ function glbPose(dt, t, mining, st) {
   for (const k in G.A) { const a = G.A[k], tw = k === G.cur ? 1 : 0; a.w += Math.max(-dt / 0.2, Math.min(dt / 0.2, tw - a.w)); sum += a.w; }
   for (const k in G.A) { const a = G.A[k]; a.setEffectiveWeight(sum > 0 ? a.w / sum : 0); }
   G.A.Walk.timeScale = clamp(sp / GLB_GAIT.Walk, 0.5, 2.2); G.A.Run.timeScale = clamp(sp / GLB_GAIT.Run, 0.6, 2.3);
+  // Reine Clip-Pose wiederherstellen, bevor der Mixer läuft: three.js schreibt einen Knochen nur neu, wenn sich der Clip-Wert
+  // seit dem letzten Frame geändert hat. Ohne dieses Zurücksetzen würde sich die Zusatzdrehung unten bei Haltephasen
+  // jeden Frame aufsummieren (Kopf/Arm/Beine verdrehen sich immer weiter – vor allem bei 60+ fps).
+  if (!G.base) G.base = ['head', 'spine', 'hips', 'thighL', 'thighR', 'shinL', 'shinR', 'upper_armR'].map(n => ({ o: G.N[n], q: G.N[n].quaternion.clone(), p: G.N[n].position.clone() }));
+  else for (const b of G.base) { b.o.quaternion.copy(b.q); b.o.position.copy(b.p); }
   G.mixer.update(Math.min(dt, 0.1));
+  for (const b of G.base) { b.q.copy(b.o.quaternion); b.p.copy(b.o.position); }
   // prozedurale Überlagerung (Welt-Achsen): Kopf folgt dem Blick, Kurvenneigung, Landestoß, Zielen mit dem Bohrer
   glbAdd('head', clamp(P.pitch * 0.3 - 0.08, -0.4, 0.45), 0, 0);
   glbAdd('spine', 0, 0, st.roll * 0.9);
