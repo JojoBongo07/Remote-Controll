@@ -2687,11 +2687,13 @@ function adoptAstronaut(gltf) {
     // Materialien: PBR + glowify (Nacht-Leuchten, "See-through"-Dithering wie bei allen Spielobjekten)
     const cache = {}, segs = [];
     const conv = (m, mesh) => {
-      const nm = m.name; if (cache[nm] && nm !== 'PackGlow') return cache[nm];
+      // Getrennte Material-Instanzen für animierte (Skinned) und starre Teile: three r128 hält pro Material nur EIN Shader-Programm –
+      // teilt sich ein Skinned-Teil das Material mit einem starren (z. B. Bohrer), bleibt es in der Grundpose stehen.
+      const nm = m.name, ck = nm + (mesh.isSkinnedMesh ? '#s' : '#r'); if (cache[ck] && nm !== 'PackGlow') return cache[ck];
       const o = { color: m.color.clone(), roughness: m.roughness, metalness: m.metalness, vertexColors: !!m.vertexColors, emissive: m.emissive.clone(), emissiveIntensity: nm === 'Glow' ? 1.3 : 1 };
       if (m.metalness > 0.2) { o.envMap = ENVCUBE; o.envMapIntensity = 0.7; }
       if (nm === 'Glass') { o.transparent = true; o.opacity = 0.2; o.depthWrite = false; o.color = new THREE.Color(0.55, 0.78, 0.9); o.roughness = 0.04; o.metalness = 0.0; o.envMap = ENVCUBE; o.envMapIntensity = 1.6; o.vertexColors = false; }
-      const mat = glowify(new THREE.MeshStandardMaterial(o), true); mat.name = nm; mat.skinning = true; cache[nm] = mat; return mat;
+      const mat = glowify(new THREE.MeshStandardMaterial(o), true); mat.name = nm; mat.skinning = !!mesh.isSkinnedMesh; cache[ck] = mat; return mat;
     };
     root.traverse(o => {
       if (!o.isMesh) return;
