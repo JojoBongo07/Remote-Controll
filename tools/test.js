@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 // End-to-End-Test für "Gestrandet" (Headless-Chromium via Playwright, three.js lokal aus node_modules).
 // Nutzung: cd tools && node test.js        Ergebnis: Konsole + tools/screenshots/*.png
-const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs');
+const NM_MAIN = '/home/user/Remote-Controll/tools/node_modules';
+const NM = fs.existsSync(path.join(__dirname, 'node_modules', 'three')) ? path.join(__dirname, 'node_modules') : NM_MAIN;
+const { chromium } = require('playwright');
 const HTML = 'file://' + path.join(__dirname, '..', 'gestrandet.html') + '?debug';
-const THREE_JS = path.join(__dirname, 'node_modules', 'three', 'build', 'three.min.js');
+const THREE_JS = path.join(NM, 'three', 'build', 'three.min.js');
 const SHOTS = path.join(__dirname, 'screenshots');
 fs.mkdirSync(SHOTS, { recursive: true });
 
@@ -19,7 +21,8 @@ const ok = (name, cond, extra) => { checks.push({ name, ok: !!cond }); console.l
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
   const page = await ctx.newPage();
   await page.route('**/three.min.js', r => r.fulfill({ path: THREE_JS, contentType: 'application/javascript' }));
-  await page.route('**/GLTFLoader.js', r => r.fulfill({ path: path.join(__dirname, 'node_modules', 'three', 'examples', 'js', 'loaders', 'GLTFLoader.js'), contentType: 'application/javascript' }));
+  await page.route('**/GLTFLoader.js', r => r.fulfill({ path: path.join(NM, 'three', 'examples', 'js', 'loaders', 'GLTFLoader.js'), contentType: 'application/javascript' }));
+  await page.route(/fonts\.(googleapis|gstatic)\.com/, r => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));   // Google Fonts (optional, Fallback-Schriften im Spiel)
   page.on('console', m => { if (m.type() === 'error') errors.push('console.error: ' + m.text()); });
   page.on('pageerror', e => errors.push('pageerror: ' + e.message + ' ' + (e.stack || '').split('\n').slice(0, 3).join(' | ')));
   page.on('requestfailed', r => errors.push('requestfailed: ' + r.url()));
@@ -312,6 +315,87 @@ const ok = (name, cond, extra) => { checks.push({ name, ok: !!cond }); console.l
   await dbg('d.teleport("frost")'); await page.waitForTimeout(3000); st2 = await dbg('d.stats()'); console.log('  Frame-Zeit (Frost):', JSON.stringify(st2));
 
   }
+  if (run('UI')) {
+  console.log('== UI (Missionslogbuch / Expeditionskarten)');
+  await dbg('d.noSave(true)'); await dbg('d.closeWindow()');
+  await E(() => { const d = window.__dbg, G = d.G(); G.machines.fill(null); G.parts = 0; G.launched = false; G.launchPaid = false; G.tower = false; for (const k in G.store) { G.store[k] = 0; G.pack[k] = 0; } for (const k in G.lvl) G.lvl[k] = 0; G.store.stein = 4; G.store.faser = 2; G.pack.stein = 3; G.disc.stein = true; G.disc.faser = true; d.PAD.forEach(p => { if (p.mach) { d.scene.remove(p.mach.g); p.mach = null; } }); });
+  await dbg('d.goto(0, 40)'); await page.waitForTimeout(700);
+  const chips = () => E(() => [...document.querySelectorAll('#obj .oq .q')].map(q => q.textContent.replace(/\s+/g, ' ').trim()));
+  let c = await chips();
+  ok('Ziel: Material-Fortschritt aus echtem Zustand (Stein 4/25 · Faserpflanze 2/8)', c.length === 2 && /Stein 4\/25/.test(c[0]) && /Faserpflanze 2\/8/.test(c[1]), JSON.stringify(c));
+  await dbg('d.G().store.stein = 17'); await page.waitForTimeout(500); c = await chips();
+  ok('Ziel: Fortschritt aktualisiert sich live (Stein 17/25)', /Stein 17\/25/.test(c[0]), JSON.stringify(c));
+  ok('Ziel: Titel passt zum Zustand', /Baue einen Bohrer/.test(await E(() => document.querySelector('#obj .ot').textContent)));
+  await shot('ui_obj', 2);
+  // Lager vs. Rucksack
+  await E(() => { const G = __dbg.G(); G.store.stein = 50; G.pack.stein = 7; G.pack.faser = 2; });
+  await page.waitForFunction(() => document.querySelector('.cell[data-r=stein] .v').textContent === '50', null, { timeout: 30000 }).catch(() => {});
+  const sv = await E(() => ({ v: document.querySelector('.cell[data-r=stein] .v').textContent, cy: document.querySelector('.cell[data-r=stein] .cy').textContent.trim(), pn: document.getElementById('packnum').textContent, chips: document.getElementById('packcar').textContent.replace(/\s+/g, ' ').trim(), cap: __dbg.G().lvl.cap }));
+  ok('Lager-Zelle zeigt nur den Lagerbestand (50)', sv.v === '50', sv.v);
+  ok('Lager-Zelle zeigt „+7 im Rucksack“-Hinweis', /\+7/.test(sv.cy), sv.cy);
+  ok('Rucksack-Karte zeigt Inhalt (9 / 20) und Chips je Ressource', /^9 \/ 20$/.test(sv.pn) && /7/.test(sv.chips) && /2/.test(sv.chips), sv.pn + ' | ' + sv.chips);
+  // Energie
+  await E(() => { const G = __dbg.G(); G.machines[0] = { type: 'bohrer', level: 10, alloy: false }; G.pack.stein = 0; G.pack.faser = 0; });
+  await page.waitForTimeout(700);
+  const en = await E(() => document.querySelector('#energy .es') && document.querySelector('#energy .es').textContent);
+  ok('Energie: Drosselungs-Text bei Unterversorgung', /Maschinen gedrosselt auf \d+ %/.test(en || ''), en);
+  const rate = await E(() => document.querySelector('.cell[data-r=stein] .r').textContent + ' | ' + document.querySelector('.cell[data-r=stein]').title.split('\n').join(' / '));
+  ok('Produktionsrate mit Aufschlüsselung (Bohrer)', /\+\d/.test(rate) && /Bohrer St\. 10/.test(rate), rate);
+  await shot('ui_throttled', 2);
+  await E(() => { __dbg.G().machines[1] = { type: 'solar', level: 14, alloy: false }; });
+  await page.waitForTimeout(700);
+  ok('Energie: „laufen voll“ bei genug Strom', /laufen voll/.test(await E(() => document.querySelector('#energy .es').textContent)));
+  // Kaufbarkeit
+  await E(() => { const G = __dbg.G(); for (const k in G.store) G.store[k] = 0; });
+  await dbg('d.openWindow("werk")'); await page.waitForTimeout(600);
+  const btnState = () => E(() => [...document.querySelectorAll('#wincard button[data-cost]')].map(b => ({ dis: b.classList.contains('dis'), can: canPay(__dbg.G().store, JSON.parse(b.dataset.cost)), poor: !!b.closest('.item').classList.contains('poor') })));
+  let bs = await btnState();
+  ok('Werkbank: ohne Material alle Kaufen-Buttons gesperrt + Karten rosa', bs.length > 3 && bs.every(b => b.dis && !b.can && b.poor), JSON.stringify(bs.slice(0, 2)));
+  await shot('ui_werk_poor', 2);
+  await E(() => { const G = __dbg.G(); for (const k in G.store) G.store[k] = 100000; });
+  await page.waitForFunction(() => [...document.querySelectorAll('#wincard button[data-cost]')].some(b => !b.classList.contains('dis')), null, { timeout: 30000 }).catch(() => {}); bs = await btnState();
+  ok('Werkbank: mit Material Buttons aktiv und Zustand = Kostenprüfung', bs.every(b => !b.dis === b.can) && bs.some(b => !b.dis), JSON.stringify(bs.map(b => b.dis)));
+  ok('Kostenchips zeigen Bestand/Bedarf (farbig)', await E(() => document.querySelectorAll('#wincard .costs span.ok').length > 0 && !!document.querySelector('#wincard .costs span b') && /\//.test(document.querySelector('#wincard .costs span em').textContent)));
+  ok('Voraussetzung sichtbar (Jetpack-Tank: „Benötigt: Jetpack“)', await E(() => /Benötigt: Jetpack/.test(document.getElementById('wincard').textContent)));
+  await dbg('d.closeWindow()');
+  // Alle Fenster öffnen / schließen
+  const wins = [['werk'], ['labor'], ['rampe'], ['tower'], ['pad', 1], ['pad', 0], ['help'], ['confirmNew'], ['end'], ['offline', { sec: 900, capped: false, diff: { stein: 50, erz: -10 } }], ['intro']];
+  await dbg('d.G().machines[0] = { type: "bohrer", level: 3, alloy: false }');
+  for (const [k, a] of wins) {
+    await dbg('d.openWindow(' + JSON.stringify(k) + ',' + JSON.stringify(a === undefined ? null : a) + ')'); await page.waitForTimeout(250);
+    const info = await E(() => ({ win: __dbg.UIS.win, pg: !!document.querySelector('#wincard .pgb'), h: document.getElementById('wincard').offsetHeight, vh: innerHeight, x: document.querySelector('#wincard .xbtn, #wincard [data-act=close]') ? 1 : 0 }));
+    ok('Fenster „' + k + (a !== undefined && typeof a === 'number' ? a : '') + '“ öffnet', info.win === k && info.pg && info.h <= info.vh, JSON.stringify(info));
+    await page.click('#wincard [data-act=close], #wincard .btn.pri, #wincard [data-act=resume]', { timeout: 3000 }).catch(() => dbg('d.closeWindow()'));
+    await page.waitForTimeout(150);
+    if (await winKind()) await dbg('d.closeWindow()');
+    ok('Fenster „' + k + '“ schließt', (await winKind()) === null);
+  }
+  // Karte: echte Positionen
+  await E(() => { const d = __dbg, G = d.G(); G.tower = true; for (const id in G.lvl) G.lvl[id] = 1; });
+  await dbg('d.goto(60, -35)'); await dbg('d.triggerMeteor(2)'); await page.waitForTimeout(1200);
+  await E(() => toggleMap()); await page.waitForTimeout(300);
+  const mk = await dbg('d.mapDbg()');
+  const M = 16, K = 688 / 500, px = x => M + (x + 250) * K;
+  const pl = mk.find(m => m.kind === 'player'), pos = await dbg('({ x: d.P.pos.x, z: d.P.pos.z })');
+  ok('Karte: Spielermarker an echter Position', pl && Math.abs(pl.px - px(pos.x)) < 0.6 && Math.abs(pl.py - px(pos.z)) < 0.6, JSON.stringify(pl) + JSON.stringify(pos));
+  const pads = await dbg('d.PAD.map(p => ({ x: p.x, z: p.z }))');
+  const pm = mk.filter(m => m.kind.indexOf('pad') === 0);
+  ok('Karte: alle Bauplätze an echten Positionen', pm.length === pads.length && pm.every((m, i) => Math.abs(m.px - px(pads[i].x)) < 0.6 && Math.abs(m.py - px(pads[i].z)) < 0.6), pm.length + '/' + pads.length);
+  const rich = await dbg('d.nodes.filter(n => n.rich && n.alive).length');
+  const rm = mk.filter(m => m.kind.indexOf('rich:') === 0);
+  ok('Karte: reiche Vorkommen (Signalturm) = Spielzustand', rm.length === rich && rich > 0, rm.length + ' von ' + rich);
+  const mets = await dbg('d.meteorNodes.filter(n => n.alive).length + d.MET.falling.length');
+  ok('Karte: Meteoriten-Marker = Spielzustand', mk.filter(m => m.kind === 'meteor').length === mets, mk.filter(m => m.kind === 'meteor').length + ' / ' + mets);
+  const base = mk.find(m => m.kind === 'lager'), lg = await dbg('d.UI && ({ x: 15, z: 6 })');
+  ok('Karte: Lager an echter Position (15 / 6)', base && Math.abs(base.px - px(15)) < 0.6 && Math.abs(base.py - px(6)) < 0.6);
+  const col = await E(() => { const p = __dbg.mapDbg().find(m => m.kind === 'player'); const c = document.getElementById('mapc').getContext('2d').getImageData(Math.round(p.px), Math.round(p.py), 1, 1).data; return [c[0], c[1], c[2]]; });
+  ok('Karte: Spielerpfeil ist im Canvas gemalt (orange)', col[0] > 190 && col[1] > 100 && col[1] < 175 && col[2] < 100, JSON.stringify(col));
+  await shot('ui_map_checked', 2);
+  await E(() => toggleMap());
+  // Tab: Lager-Anzeige
+  const m0 = await E(() => document.getElementById('res').classList.contains('mini')); await press('Tab'); await page.waitForTimeout(200);
+  ok('Tab schaltet Lager-Anzeige um', (await E(() => document.getElementById('res').classList.contains('mini'))) !== m0); await press('Tab'); await page.waitForTimeout(100);
+  }
   if (run('Raketenstart')) {
   console.log('== Raketenstart');
   await dbg('d.giveAll()'); await dbg('d.unlockAll()'); await dbg('d.finishParts(5)'); await dbg('d.setTime(0.3)');
@@ -329,6 +413,17 @@ const ok = (name, cond, extra) => { checks.push({ name, ok: !!cond }); console.l
   await shot('21_victory', 3);
   ok('Spiel als gestartet markiert', await dbg('d.G().launched'));
   await page.click('#wincard [data-act=resume]'); await page.waitForTimeout(300);
+  }
+
+  if (run('UI-Alt-Spielstand')) {
+  console.log('== UI: alter Spielstand (ohne neue Felder / UI-Einstellungen)');
+  await E(() => { localStorage.clear(); localStorage.setItem('gestrandet_save_v1', JSON.stringify({ v: 1, store: { stein: 123, erz: 45 }, pack: { stein: 2 }, lvl: { cap: 2 }, machines: [{ type: 'bohrer', level: 2 }], parts: 1, launchPaid: false, launched: false, tower: false, playTime: 99, dayT: 0.3, stats: { mined: 5 }, disc: { stein: true, erz: true }, savedAt: Date.now() })); });
+  await dbg('d.noSave(true)'); await page.goto(HTML); await page.waitForFunction(() => window.__dbg && !document.getElementById('playBtn').disabled, null, { timeout: 60000 });
+  ok('Alter Spielstand geladen', (await dbg('d.G().store.stein')) >= 123 && (await dbg('d.G().lvl.cap')) === 2 && (await dbg('d.G().machines[0].type')) === 'bohrer');
+  ok('Start-Knopf „Weiterspielen“', (await E(() => document.getElementById('playBtn').textContent)) === 'Weiterspielen');
+  await page.click('#playBtn'); await page.waitForTimeout(800);
+  ok('HUD zeigt Lager aus altem Spielstand', await E(() => { const v = document.querySelector('.cell[data-r=stein] .v'); return !!v && /^1\d\d$/.test(v.textContent); }));
+  await shot('ui_oldsave', 3);
   }
 
   console.log('\n== Ergebnis');
