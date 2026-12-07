@@ -13,41 +13,42 @@
   5. **Abschluss (4 Takte + Break):** andrücken → Deckel → Klick → hochheben → Ergebnis → ab in den Kühlschrank.
 - **Schnitt:** Jeder Schnitt sitzt framegenau auf dem Beat. Es gibt keine Übergangseffekte, nur harte Schnitte, dezente Zoom-Kicks auf Taktanfängen und weiche Push-ins.
 - **Farbe:** Das HDR-Original (HLG) wird per Tonemapping zu SDR. Der Gelbstich der Küchenbeleuchtung wird zurückgenommen, dazu kommen eine sanfte S-Kurve und warme Lichter. Der Joghurt bleibt weiß, die Hauttöne bleiben natürlich.
-- **Ton:**
-  - Originalton der Brille mit EQ, leichter Rauschminderung und Kompressor.
-  - An den ASMR-Stellen (Knuspern, Kratzen, Deckel-Klick, Waage) wird die Musik um 4–8 dB abgesenkt.
-  - In Zeitraffer-Passagen wird der Originalton automatisch ausgeblendet.
+- **Ton:** Die Musik läuft durchgehend. Vom Originalton bleiben nur 10 kurze Akzent-Sounds (0,3–0,7 s), so wie bei typischen POV-Reels.
+  - Die Sounds: Knuspern am Hook, Besteck klirrt, Waage wird abgestellt, Schüssel auf der Waage, Löffel kratzt, Löffel klopft, Müsli rieselt, Deckel klickt, Behälter, Kühlschrank.
+  - Die Shots sind so gelegt, dass die meisten Geräusche genau auf einem Beat landen.
+  - Bei jedem Hit wird die Musik kurz um 5 dB abgesenkt, damit er durchkommt.
+  - Umschalten in `project.json` unter `asmr`: `"mode": "hits"` (aktuell), `"mode": "full"` (Originalton durchgehend) oder `"enabled": false` (komplett stumm).
 - **Weggelassen:** wacklige Laufwege, Wartezeiten beim Löffeln, die Familienfotos an der Kühlschranktür.
 - **60 fps:** Das Rohmaterial hat echte 30 fps. Der Container meldet zwar 120, das sind aber nur Zeitstempel. 60 fps hätte doppelte oder künstlich interpolierte Frames bedeutet, deshalb wird in nativen 30 fps exportiert.
 
 ## Shot-Liste (aus project.json)
 
-| # | Start im Reel | Beats | Shot | Quelle | Tempo |
-|---|---|---|---|---|---|
-| 1 |  0.00 s | 4 | `hook_pour` | 81.3 s | 1.0× |
-| 2 |  1.35 s | 2 | `fridge_grab` | 1.1 s | 1.4× |
-| 3 |  2.02 s | 2 | `spoon_drawer` | 6.1 s | 1.5× |
-| 4 |  2.69 s | 2 | `scale_drawer` | 10.6 s | 1.6× |
-| 5 |  3.37 s | 2 | `scale_table` | 13.1 s | 1.2× |
-| 6 |  4.04 s | 2 | `bowl_on_scale` | 16.4 s | 1.6× |
-| 7 |  4.72 s | 2 | `peel_lid` | 19.5 s | 1.5× |
-| 8 |  5.39 s | 4 | `yogurt_reveal` | 21.0 s | 1.0× → 1.6× |
-| 9 |  6.74 s | 2 | `dollop_1` | 26.6 s | 1.2× |
-| 10 |  7.41 s | 2 | `dollop_2` | 41.0 s | 1.2× |
-| 11 |  8.08 s | 4 | `scrape_asmr` | 56.6 s | 1.0× |
-| 12 |  9.43 s | 2 | `dollop_3` | 61.2 s | 1.2× |
-| 13 | 10.10 s | 2 | `dollop_ramp` | 64.5 s | 1.5× → 4× |
-| 14 | 10.78 s | 4 | `swap_bowls` | 70.0 s | 2× → 4× → 2× |
-| 15 | 12.13 s | 4 | `grab_muesli` | 77.2 s | 1.0× |
-| 16 | 13.47 s | 8 | `pour_wide` | 78.6 s | 1.0× |
-| 17 | 16.17 s | 4 | `pour_close` | 82.0 s | 1× → 3× → 1× |
-| 18 | 17.51 s | 2 | `press_granola` | 95.0 s | 1.5× |
-| 19 | 18.19 s | 2 | `lid_on` | 98.6 s | 1.8× |
-| 20 | 18.86 s | 2 | `lid_press` | 101.2 s | 1.5× |
-| 21 | 19.54 s | 2 | `yogurt_lid` | 103.9 s | 1.3× |
-| 22 | 20.21 s | 2 | `lift` | 106.0 s | 1.6× |
-| 23 | 20.88 s | 2 | `result` | 109.3 s | 1.0× |
-| 24 | 21.56 s | 2 | `fridge_in` | 111.7 s | 1.3× |
+| # | Start im Reel | Beats | Shot | Quelle | Tempo | Sound-Hit (Quellzeit) |
+|---|---|---|---|---|---|---|
+| 1 |  0.00 s | 4 | `hook_pour` | 81.30 s | 1.0× | 81.36 |
+| 2 |  1.35 s | 2 | `fridge_grab` | 1.05 s | 1.4× | – |
+| 3 |  2.02 s | 2 | `spoon_drawer` | 6.23 s | 1.5× | 6.74 |
+| 4 |  2.69 s | 2 | `scale_drawer` | 10.60 s | 1.6× | – |
+| 5 |  3.37 s | 2 | `scale_table` | 13.45 s | 1.0× | 13.79 |
+| 6 |  4.04 s | 2 | `bowl_on_scale` | 16.40 s | 1.6× | 16.71 |
+| 7 |  4.72 s | 2 | `peel_lid` | 19.50 s | 1.5× | – |
+| 8 |  5.39 s | 4 | `yogurt_reveal` | 21.00 s | 1.0× → 1.6× | – |
+| 9 |  6.74 s | 2 | `dollop_1` | 26.60 s | 1.2× | – |
+| 10 |  7.41 s | 2 | `dollop_2` | 41.00 s | 1.2× | – |
+| 11 |  8.08 s | 4 | `scrape_asmr` | 56.64 s | 1.0× | 56.98 |
+| 12 |  9.43 s | 2 | `dollop_3` | 61.10 s | 1.2× | 61.50 |
+| 13 | 10.10 s | 2 | `dollop_ramp` | 64.50 s | 1.5× → 4× | – |
+| 14 | 10.78 s | 4 | `swap_bowls` | 70.00 s | 2× → 4× → 2× | – |
+| 15 | 12.13 s | 4 | `grab_muesli` | 77.20 s | 1.0× | – |
+| 16 | 13.47 s | 8 | `pour_wide` | 78.52 s | 1.0× | 79.86 |
+| 17 | 16.17 s | 4 | `pour_close` | 82.00 s | 1× → 3× → 1× | – |
+| 18 | 17.51 s | 2 | `press_granola` | 95.00 s | 1.5× | – |
+| 19 | 18.19 s | 2 | `lid_on` | 98.60 s | 1.8× | – |
+| 20 | 18.86 s | 2 | `lid_press` | 101.20 s | 1.5× | – |
+| 21 | 19.54 s | 2 | `yogurt_lid` | 104.03 s | 1.3× | 104.47 |
+| 22 | 20.21 s | 2 | `lift` | 106.00 s | 1.6× | – |
+| 23 | 20.88 s | 2 | `result` | 109.30 s | 1.0× | 109.89 |
+| 24 | 21.56 s | 2 | `fridge_in` | 111.70 s | 1.3× | 112.31 |
 
 ## Änderungen vornehmen
 
@@ -60,7 +61,8 @@ Den gesamten Schnitt steuert `project.json`. Typische Änderungen:
 | Schneller oder langsamer | `speed`: Zahl oder Kurve, z. B. `[[0, 1], [0.5, 3], [1, 1]]` |
 | Enger oder weiter | `zoom`: Zahl oder `[Start, Ende]` |
 | Bildausschnitt verschieben | `center`: `[x, y]` von 0 bis 1 |
-| Originalton lauter oder leiser | `asmr_db` (`null` = stumm), Musik dabei absenken mit `duck_db` |
+| Sound-Akzent hinzufügen, entfernen oder lauter machen | `hits` im Shot: `[Quellzeit, Länge in s, Pegel in dB]` |
+| Originalton durchgehend statt nur Akzente | `asmr.mode` = `"full"`, dann pro Shot `asmr_db` und `duck_db` |
 | Anderer Song-Abschnitt | `music.start` |
 | Farblook | `grade.ffmpeg_filter` |
 | Shot entfernen oder hinzufügen | Eintrag in `shots` löschen oder kopieren |

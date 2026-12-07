@@ -217,18 +217,35 @@ def render_audio(P, total, tmpdir):
         fr = (si - k)[:, None]
         seg = raw[k] * (1 - fr) + raw[k + 1] * fr      # Zeitkurve folgt dem Bild (Varispeed)
         # bei starkem Zeitraffer leiser werden lassen, ab max_speed ganz stumm
-        lim = A.get("max_speed", 2.2)
-        g = np.clip((lim - sp) / (lim - 1.0 + 1e-9), 0, 1) if lim > 1 else np.ones_like(sp)
-        if "asmr_db" in shot and shot["asmr_db"] is None:   # null = Originalton stumm
-            g = g * 0
+        if A.get("mode") == "hits":
+            # Nur kurze Akzent-Sounds: jeder Hit = [Quellzeit, Länge in s, optional Pegel dB]
+            g = np.zeros_like(st)
+            for h in shot.get("hits", []):
+                ht, post = h[0], h[1]
+                pre = A.get("hit_pre", 0.025)
+                rise = np.clip((st - (ht - pre)) / 0.008, 0, 1)
+                fstart = ht + post * 0.35
+                fall = np.clip(1 - (st - fstart) / max(ht + post - fstart, 1e-3), 0, 1)
+                fall = 0.5 - 0.5 * np.cos(np.pi * fall)        # weiches Ausklingen
+                g = np.maximum(g, rise * fall * db(h[2] if len(h) > 2 else 0.0))
+            hit_env = np.clip(g, 0, 1)
         else:
-            g = g * db(shot.get("asmr_db", 0.0))
+            lim = A.get("max_speed", 2.2)
+            g = np.clip((lim - sp) / (lim - 1.0 + 1e-9), 0, 1) if lim > 1 else np.ones_like(sp)
+            if "asmr_db" in shot and shot["asmr_db"] is None:   # null = Originalton stumm
+                g = g * 0
+            else:
+                g = g * db(shot.get("asmr_db", 0.0))
         seg = seg * g[:, None]
         env = np.ones(len(seg), np.float32)
         e = min(xf, len(env) // 2)
         env[:e] = np.linspace(0, 1, e); env[-e:] = np.linspace(1, 0, e)
-        asmr[a0:a1] += seg * env[:, None]
-        duck[a0:a1] = shot.get("duck_db", 0.0)
+        if A.get("enabled", True):
+            asmr[a0:a1] += seg * env[:, None]
+            if A.get("mode") == "hits":
+                duck[a0:a1] = hit_env * A.get("hit_duck_db", 0.0)
+            else:
+                duck[a0:a1] = shot.get("duck_db", 0.0)
         t_out += dur
 
     # Ducking-Kurve glätten (80 ms), damit die Musik weich unter ASMR-Momente geht
@@ -245,7 +262,8 @@ def render_audio(P, total, tmpdir):
 def mix_audio(P, mp, ap, out_wav):
     A = P["asmr"]
     chain = A["ffmpeg_filter"]
-    fc = (f"[1:a]{chain},volume={A.get('gain_db', 0)}dB[as];"
+    vol = A.get("gain_db", 0) if A.get("enabled", True) else -120
+    fc = (f"[1:a]{chain},volume={vol}dB[as];"
           f"[0:a][as]amix=inputs=2:normalize=0,alimiter=limit=0.89:level=false[mx]")
     tmp = out_wav + ".pre.wav"
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", mp, "-i", ap, "-filter_complex", fc,
