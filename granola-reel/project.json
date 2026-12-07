@@ -1,0 +1,67 @@
+{
+  "_info": "Granola-Reel – bearbeitbarer Schnitt. Zeiten 'src' = Sekunde im Rohvideo. 'beats' = Länge des Shots in Beats (1 Beat = 0,337 s bei 178 BPM). 'speed' = Zahl oder Kurve [[Anteil 0..1, Tempo], ...]. 'zoom' = Zahl oder [Start, Ende]. 'center' = Bildmitte [x, y] (0..1) oder [[x,y] Start, [x,y] Ende]. 'asmr_db' = Pegel Originalton (null = stumm). 'duck_db' = Musik an dieser Stelle absenken. 'pulse' = dezenter Zoom-Kick auf dem Taktanfang.",
+
+  "output": {
+    "width": 1080, "height": 1920, "fps": 30,
+    "file": "output/granola_reel.mp4",
+    "preview_file": "output/granola_reel_preview.mp4",
+    "crf": 15, "preset": "slow",
+    "loudness_lufs": -14
+  },
+
+  "source": {
+    "video": "media/work/granola_sdr.mp4",
+    "audio": "media/work/granola_stereo.wav",
+    "width": 1376, "height": 1824, "fps": 30
+  },
+
+  "music": {
+    "file": "media/source/i_kissed_a_girl_sped_up.mp3",
+    "start": 24.587,
+    "preroll": 0.0,
+    "beat": 0.33682,
+    "gain_db": -1,
+    "fade_out": 0.45,
+    "_info": "Refrain 'I kissed a girl…' beginnt bei 24,587 s im Song (Taktanfang), 16 Takte bis zum Break bei 46,14 s."
+  },
+
+  "grade": {
+    "_info": "Warm-natürlicher Look: Gelbstich der Küchenbeleuchtung zurücknehmen, sanfte S-Kurve, leicht warme Lichter.",
+    "ffmpeg_filter": "colortemperature=temperature=7000:mix=0.5,eq=contrast=1.08:saturation=1.1:gamma=0.97,colorbalance=rs=-0.02:bs=0.03:rh=0.02:bh=-0.02,curves=master='0/0.02 0.25/0.22 0.75/0.8 1/0.98'",
+    "sharpen": 0.4
+  },
+
+  "asmr": {
+    "_info": "Kette für den Originalton (Mikrofone der Brille): Rumpeln raus, Rauschen leicht reduziert, Präsenz für Knuspern/Klicken, Kompressor holt leise Details hoch.",
+    "ffmpeg_filter": "highpass=f=140,lowpass=f=16000,afftdn=nf=-32,equalizer=f=4500:t=q:w=1.2:g=4,equalizer=f=250:t=q:w=1:g=-3,acompressor=threshold=-30dB:ratio=3:attack=4:release=90:makeup=6,alimiter=limit=0.6:attack=2:release=40:level=false",
+    "gain_db": 3,
+    "max_speed": 2.2
+  },
+
+  "shots": [
+    {"id": "hook_pour",     "beats": 4, "src": 81.3,  "speed": 1.0, "zoom": [1.5, 1.62], "center": [0.57, 0.59], "asmr_db": 4, "duck_db": -7, "note": "Teaser: Müsli rieselt – Hook auf 'I kissed a girl'"},
+    {"id": "fridge_grab",   "beats": 2, "src": 1.05,  "speed": 1.4, "zoom": [1.05, 1.12], "center": [0.5, 0.55]},
+    {"id": "spoon_drawer",  "beats": 2, "src": 6.1,   "speed": 1.5, "zoom": 1.1, "center": [0.45, 0.7]},
+    {"id": "scale_drawer",  "beats": 2, "src": 10.6,  "speed": 1.6, "zoom": 1.3, "center": [0.65, 0.8]},
+    {"id": "scale_table",   "beats": 2, "src": 13.05, "speed": 1.2, "zoom": 1.05, "center": [0.5, 0.65], "asmr_db": 2},
+    {"id": "bowl_on_scale", "beats": 2, "src": 16.4,  "speed": 1.6, "zoom": 1.1, "center": [0.5, 0.62]},
+    {"id": "peel_lid",      "beats": 2, "src": 19.5,  "speed": 1.5, "zoom": 1.2, "center": [0.68, 0.8], "asmr_db": 4, "duck_db": -2},
+    {"id": "yogurt_reveal", "beats": 4, "src": 21.0,  "speed": [[0, 1.0], [1, 1.6]], "zoom": [1.15, 1.3], "center": [0.52, 0.7], "pulse": 0.03},
+    {"id": "dollop_1",      "beats": 2, "src": 26.6,  "speed": 1.2, "zoom": 1.35, "center": [0.55, 0.66], "pulse": 0.03},
+    {"id": "dollop_2",      "beats": 2, "src": 41.0,  "speed": 1.2, "zoom": 1.3, "center": [0.52, 0.7]},
+    {"id": "scrape_asmr",   "beats": 4, "src": 56.6,  "speed": 1.0, "zoom": [1.35, 1.45], "center": [0.52, 0.66], "asmr_db": 5, "duck_db": -8, "pulse": 0.025},
+    {"id": "dollop_3",      "beats": 2, "src": 61.2,  "speed": 1.2, "zoom": 1.3, "center": [0.58, 0.68]},
+    {"id": "dollop_ramp",   "beats": 2, "src": 64.5,  "speed": [[0, 1.5], [1, 4]], "zoom": 1.25, "center": [0.55, 0.68]},
+    {"id": "swap_bowls",    "beats": 4, "src": 70.0,  "speed": [[0, 2], [0.5, 4], [1, 2]], "zoom": 1.1, "center": [0.5, 0.68]},
+    {"id": "grab_muesli",   "beats": 4, "src": 77.2,  "speed": 1.0, "zoom": [1.05, 1.15], "center": [0.55, 0.68], "asmr_db": 3, "duck_db": -5},
+    {"id": "pour_wide",     "beats": 8, "src": 78.6,  "speed": 1.0, "zoom": [1.2, 1.45], "center": [[0.55, 0.65], [0.56, 0.6]], "asmr_db": 3, "duck_db": -8, "pulse": 0.025, "note": "Hauptmoment: Müsli-Rieseln in Echtzeit, langsamer Push-in"},
+    {"id": "pour_close",    "beats": 4, "src": 82.0,  "speed": [[0, 1], [0.45, 3], [1, 1]], "zoom": 1.6, "center": [0.6, 0.56], "asmr_db": 3, "duck_db": -5, "note": "Speed-Ramp 1x→3x→1x"},
+    {"id": "press_granola", "beats": 2, "src": 95.0,  "speed": 1.5, "zoom": 1.3, "center": [0.55, 0.72]},
+    {"id": "lid_on",        "beats": 2, "src": 98.6,  "speed": 1.8, "zoom": 1.2, "center": [0.52, 0.74]},
+    {"id": "lid_press",     "beats": 2, "src": 101.2, "speed": 1.5, "zoom": 1.2, "center": [0.6, 0.75], "asmr_db": 3},
+    {"id": "yogurt_lid",    "beats": 2, "src": 103.9, "speed": 1.3, "zoom": 1.1, "center": [0.6, 0.7], "asmr_db": 4, "duck_db": -6},
+    {"id": "lift",          "beats": 2, "src": 106.0, "speed": 1.6, "zoom": 1.1, "center": [0.62, 0.7]},
+    {"id": "result",        "beats": 2, "src": 109.3, "speed": 1.0, "zoom": 1.4, "center": [0.68, 0.78]},
+    {"id": "fridge_in",     "beats": 2, "src": 111.7, "speed": 1.3, "zoom": 1.1, "center": [0.55, 0.6], "asmr_db": 2, "duck_db": -4, "note": "Ende auf dem Break des Songs (ohne Familienfotos an der Kühlschranktür)"}
+  ]
+}

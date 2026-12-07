@@ -1,0 +1,6 @@
+media/
+output/
+analysis/*.png
+analysis/keys/
+analysis/*.jpg
+analysis/detail/
