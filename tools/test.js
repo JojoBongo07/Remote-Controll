@@ -178,6 +178,9 @@ const ok = (name, cond, extra) => { checks.push({ name, ok: !!cond }); console.l
   for (const c of ['Idle', 'Walk', 'Run', 'Jump', 'Mine', 'Jet']) { await dbg('(function(){ d.PM.glb.force = "' + c + '"; return 0; })()'); await dbg('d.advance(0.6)'); seen[c] = await dbg('d.PM.glb.cur + "/" + d.PM.glb.A["' + c + '"].getEffectiveWeight().toFixed(2)'); }
   await dbg('(function(){ d.PM.glb.force = null; return 0; })()');
   ok('GLB-Clips schalten um (Idle/Walk/Run/Jump/Mine/Jet)', Object.entries(seen).every(([k, v]) => v.split('/')[0] === k && +v.split('/')[1] > 0.9), JSON.stringify(seen));
+  // Regression: Zusatzdrehungen (Kopf/Arm) dürfen sich in Haltephasen nicht Frame für Frame aufsummieren
+  const drift = await dbg('(function(){ const G = d.PM.glb; G.force = "Mine"; G.cur = "Mine"; for (const k in G.A) { G.A[k].w = k === "Mine" ? 1 : 0; G.A[k].timeScale = 0; } for (let j = 0; j < 10; j++) d.advance(1/60); const q1 = G.N.head.quaternion.clone(), r1 = G.N.upper_armR.quaternion.clone(); for (let j = 0; j < 90; j++) d.advance(1/60); const a = Math.max(q1.angleTo(G.N.head.quaternion), r1.angleTo(G.N.upper_armR.quaternion)); for (const k in G.A) G.A[k].timeScale = 1; G.force = null; return a; })()');
+  ok('Astronaut: keine aufsummierte Verdrehung in Haltepose (90 Frames)', drift < 0.01, drift.toFixed(4));
   }
   if (run('Zonen')) {
   console.log('== Zonen (Tag/Nacht)');
