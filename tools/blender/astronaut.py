@@ -23,7 +23,7 @@ def lin(h):
     f = lambda c: c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
     return (f(r), f(g), f(b), 1)
 
-SUIT_C = '#c9bdac'
+SUIT_C = '#d8cfc3'
 MAT_DEF = [  # name, color, rough, metal, emissive(color or None), alpha
     ('Suit',    SUIT_C, 0.62, 0.00, None, 1),
     ('Accent',  '#ee7f22', 0.42, 0.25, None, 1),
@@ -387,7 +387,7 @@ def build_model(arm):
             ph = math.radians(58 + k * 150 / 21)       # Stirn -> Hinterkopf ueber die Mitte
             u = (0.0, -cos(ph) * 1.0, sin(ph))
             u = (0.0, -cos(ph), sin(ph)); p, n = on_ell(u); pts.append(p); nr.append(n)
-        C(ribbon(pts, nr, 0.05, 0.010), 'head', 'Accent')
+        # (kein Streifen ueber dem Visier: Visier bleibt klar)
     for s in (1, -1):
         pts, nr = [], []
         for k in range(10):          # Seitenstreifen hinten oben
@@ -749,7 +749,7 @@ def clip_walk(t):
     return gait(2 * pi * t, a_th=0.56, k_fl=1.0, a_arm=0.5, e0=0.22, e1=0.35, lean=0.07, bob=0.028, hy=0.10, cy=0.16, push=0.55, lift=0.0)
 
 def clip_run(t):
-    P = gait(2 * pi * t, a_th=0.95, k_fl=1.55, a_arm=0.95, e0=1.15, e1=0.35, lean=0.30, bob=0.05, hy=0.16, cy=0.26, push=0.9, lift=0.8)
+    P = gait(2 * pi * t, a_th=1.12, k_fl=1.55, a_arm=0.95, e0=1.15, e1=0.35, lean=0.30, bob=0.05, hy=0.16, cy=0.26, push=0.9, lift=0.8)
     ph = 2 * pi * t
     P['hips_t'] = (0.012 * S(ph), 0, 0.06 * abs(cos(ph)) - 0.05)
     P['upper_arm.R'] = (P['upper_arm.R'][0], P['upper_arm.R'][1], 0)
@@ -801,7 +801,7 @@ def clip_mine(t):
     P['upper_arm.L'] = (-0.78 + 0.006 * vib, -0.3, 0.2); P['forearm.L'] = (-1.0 + 0.01 * vib, 0, 0); P['hand.L'] = (-0.2, 0, 0)
     return P
 
-CLIPS = [('Idle', clip_idle, 90, 30), ("Walk", clip_walk, 18, 30), ("Run", clip_run, 20, 30), ('Jump', clip_jump, 36, 30), ('Mine', clip_mine, 60, 30), ('Jet', clip_jet, 48, 30)]
+CLIPS = [('Idle', clip_idle, 90, 30), ("Walk", clip_walk, 18, 30), ("Run", clip_run, 15, 30), ('Jump', clip_jump, 36, 30), ('Mine', clip_mine, 60, 30), ('Jet', clip_jet, 48, 30)]
 
 def make_actions(arm, rig):
     ad = arm.animation_data_create(); acts = {}

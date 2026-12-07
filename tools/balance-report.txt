@@ -1,123 +1,142 @@
 === Normaler Spieler (Perfekt 30%, Meteore 60%) ===
-Start (Launch):  84.0 min   größte Kaufpause: 5.4 min (ab Minute 66.6)
+Start (Launch):  88.4 min   größte Kaufpause: 3.8 min (ab Minute 84.6)
     3.0 min  Bohrer bauen
     4.0 min  Raffinerie bauen
-    6.0 min  Bohrer bauen
-    6.8 min  Rucksack Stufe 1
-    7.6 min  Solarfeld bauen
-    8.5 min  Pflanzenfarm bauen
-    8.5 min  Bohrer → Stufe 2
-    9.4 min  Bohrer → Stufe 3
-    9.4 min  Lauftempo Stufe 1
-   10.3 min  Solarfeld bauen
+    5.2 min  Rucksack Stufe 1
+    5.9 min  Bohrer bauen
+    6.9 min  Solarfeld bauen
+    7.6 min  Pflanzenfarm bauen
+    7.6 min  Lauftempo Stufe 1
+    8.6 min  Bohrer → Stufe 2
+    8.6 min  Bohrer → Stufe 3
+    9.5 min  Solarfeld bauen
    10.3 min  Bohrer → Stufe 2
-   12.6 min  ★ Rumpfplatten
-   12.6 min  Pflanzenfarm → Stufe 2
-   13.6 min  Bohrer → Stufe 3
-   13.6 min  Pflanzenfarm → Stufe 3
-   14.2 min  Solarfeld → Stufe 2
-   15.2 min  ★ Thermoanzug
-   15.2 min  Abbautempo Stufe 1
-   16.7 min  Rucksack Stufe 2
-   16.7 min  Abbautempo Stufe 2
-   16.7 min  Abbautempo Stufe 3
-   17.9 min  Sammeldrohnen-Hangar bauen
-   17.9 min  Raffinerie → Stufe 2
-   17.9 min  Sprint-Ausdauer Stufe 1
-   19.6 min  Rucksack Stufe 3
-   19.6 min  Lauftempo Stufe 2
-   21.4 min  Pflanzenfarm → Stufe 4
-   21.4 min  Solarfeld → Stufe 2
-   21.4 min  Bohrer → Stufe 4
-   22.5 min  Pflanzenfarm → Stufe 5
-   22.5 min  Sammeldrohnen-Hangar → Stufe 2
-   23.9 min  Raffinerie → Stufe 3
-   24.9 min  Solarfeld → Stufe 3
-   26.7 min  ★ Navigationscomputer
-   26.7 min  Bohrer → Stufe 4
-   26.7 min  Bohrer → Stufe 5
-   27.6 min  Raffinerie → Stufe 4
-   28.5 min  Solarfeld → Stufe 3
-   28.5 min  Bohrer → Stufe 5
-   29.5 min  Raffinerie → Stufe 5
-   32.0 min  ★ Kühlsystem
-   32.0 min  Rucksack Stufe 4
-   34.3 min  Abbautempo Stufe 4
-   34.3 min  Sammeldrohnen-Hangar → Stufe 3
-   34.3 min  Solarfeld → Stufe 4
-   36.3 min  Raffinerie → Stufe 6
-   36.3 min  Rucksack Stufe 5
-   39.0 min  Bohrer → Stufe 6
-   39.0 min  Solarfeld → Stufe 4
-   39.0 min  Bohrer → Stufe 6
-   39.0 min  Bohrer → Stufe 7
-   40.2 min  Bohrer → Stufe 7
-   40.2 min  Bohrer → Stufe 8
-   40.2 min  Sammeldrohnen-Hangar → Stufe 4
-   41.6 min  Solarfeld → Stufe 5
-   41.6 min  Bohrer → Stufe 8
-   42.6 min  Raffinerie → Stufe 7
-   44.8 min  ★ Triebwerk
-   44.8 min  Solarfeld → Stufe 5
-   46.3 min  Bohrer → Stufe 9
-   46.3 min  Bohrer → Stufe 9
-   48.9 min  Raffinerie → Stufe 8
-   50.5 min  ★ Atemfilter
-   50.5 min  Solarfeld → Stufe 6
-   50.5 min  Begleitdrohne Stufe 1
-   52.5 min  Rucksack Stufe 6
-   52.5 min  Abbautempo Stufe 5
-   55.4 min  Sammeldrohnen-Hangar → Stufe 5
-   56.6 min  ★ Lebenserhaltung
-   56.6 min  Bohrer → Stufe 10
-   59.6 min  ★ Jetpack
-   59.6 min  Bohrer → Stufe 11
-   60.7 min  Solarfeld → Stufe 6
-   62.2 min  Bohrer → Stufe 10
-   64.5 min  ★ Scheinwerfer
-   64.5 min  Bohrer → Stufe 11
-   64.5 min  Lauftempo Stufe 3
-   66.6 min  Abbautempo Stufe 6
-   66.6 min  Rucksack Stufe 7
-   66.6 min  Abbautempo Stufe 7
-   72.0 min  Rucksack Stufe 8
-   76.7 min  Sammeldrohnen-Hangar → Stufe 6
-   78.0 min  ★ Leerenkern-Antrieb
-   78.0 min  Solarfeld → Stufe 7
-   80.8 min  Bohrer → Stufe 12
-   84.0 min  ★ START DER RAKETE
-Handarbeit: 4287 Items in 61.1 min, 56 Fahrten; Meteore 18/32 gefangen
-Endraten (Maschinen, netto): Stein 50.3/s, Eisenerz 61.0/s, Faserpflanze 2.7/s, Stahlplatten 4.7/s, Eiskristall 3.8/s, Glutgestein 3.2/s, Sporenkapsel 2.6/s
+   10.3 min  Bohrer → Stufe 3
+   10.8 min  Bohrer → Stufe 4
+   11.8 min  ★ Rumpfplatten
+   12.3 min  Pflanzenfarm → Stufe 2
+   13.0 min  Solarfeld → Stufe 2
+   13.0 min  Bohrer → Stufe 4
+   14.0 min  Pflanzenfarm → Stufe 3
+   14.0 min  Rucksack Stufe 2
+   14.0 min  Abbautempo Stufe 1
+   15.0 min  ★ Thermoanzug
+   15.0 min  Abbautempo Stufe 2
+   16.8 min  Rucksack Stufe 3
+   16.8 min  Abbautempo Stufe 3
+   17.8 min  Sammeldrohnen-Hangar bauen
+   17.8 min  Raffinerie → Stufe 2
+   17.8 min  Solarfeld → Stufe 2
+   20.7 min  Pflanzenfarm → Stufe 4
+   20.7 min  Bohrer → Stufe 5
+   20.7 min  Rucksack Stufe 4
+   22.0 min  Pflanzenfarm → Stufe 5
+   22.0 min  Solarfeld → Stufe 3
+   22.8 min  Pflanzenfarm → Stufe 6
+   23.7 min  Raffinerie → Stufe 3
+   24.8 min  ★ Navigationscomputer
+   25.8 min  Raffinerie → Stufe 4
+   25.8 min  Solarfeld → Stufe 3
+   26.9 min  Bohrer → Stufe 5
+   26.9 min  Bohrer → Stufe 6
+   28.2 min  Raffinerie → Stufe 5
+   29.4 min  Solarfeld → Stufe 4
+   29.4 min  Bohrer → Stufe 6
+   29.4 min  Sammeldrohnen-Hangar → Stufe 2
+   30.8 min  Bohrer → Stufe 7
+   30.8 min  Solarfeld → Stufe 4
+   30.8 min  Bohrer → Stufe 7
+   31.9 min  Bohrer → Stufe 8
+   33.0 min  Bohrer → Stufe 8
+   33.0 min  Bohrer → Stufe 9
+   34.3 min  Solarfeld → Stufe 5
+   34.3 min  Bohrer → Stufe 9
+   35.5 min  Pflanzenfarm → Stufe 7
+   36.9 min  Bohrer → Stufe 10
+   36.9 min  Solarfeld → Stufe 5
+   38.8 min  Bohrer → Stufe 10
+   41.9 min  ★ Kühlsystem
+   41.9 min  Abbautempo Stufe 4
+   41.9 min  Rucksack Stufe 5
+   41.9 min  Sprint-Ausdauer Stufe 1
+   44.4 min  Sammeldrohnen-Hangar → Stufe 3
+   46.4 min  Raffinerie → Stufe 6
+   46.4 min  Solarfeld → Stufe 6
+   48.2 min  Raffinerie → Stufe 7
+   49.6 min  Bohrer → Stufe 11
+   50.9 min  Bohrer → Stufe 11
+   50.9 min  Solarfeld → Stufe 6
+   53.1 min  ★ Triebwerk
+   54.5 min  Raffinerie → Stufe 8
+   56.2 min  Bohrer → Stufe 12
+   57.7 min  Bohrer → Stufe 12
+   59.0 min  Raffinerie → Stufe 9
+   60.5 min  ★ Atemfilter
+   60.5 min  Solarfeld → Stufe 7
+   64.0 min  Begleitdrohne Stufe 1
+   64.0 min  Rucksack Stufe 6
+   64.0 min  Rucksack Stufe 7
+   64.0 min  Abbautempo Stufe 5
+   64.0 min  Rucksack Stufe 8
+   64.0 min  Bohrer → Stufe 13
+   64.0 min  Lauftempo Stufe 2
+   67.3 min  ★ Lebenserhaltung
+   67.3 min  Bohrer → Stufe 13
+   67.3 min  Solarfeld → Stufe 7
+   70.5 min  ★ Jetpack
+   70.5 min  Meteoritenfänger bauen
+   70.5 min  Meteoritenfänger → Stufe 2
+   73.9 min  ★ Scheinwerfer
+   73.9 min  Abbautempo Stufe 6
+   73.9 min  Lauftempo Stufe 3
+   73.9 min  Raffinerie → Stufe 10
+   73.9 min  Sprint-Ausdauer Stufe 2
+   73.9 min  Sprint-Ausdauer Stufe 3
+   73.9 min  Solarfeld → Stufe 8
+   77.3 min  Lauftempo Stufe 4
+   77.3 min  Lauftempo Stufe 5
+   77.3 min  Sammeldrohnen-Hangar → Stufe 4
+   77.3 min  Sammeldrohnen-Hangar → Stufe 5
+   79.7 min  Abbautempo Stufe 7
+   79.7 min  Sammeldrohnen-Hangar → Stufe 6
+   79.7 min  Solarfeld → Stufe 8
+   82.8 min  Sammeldrohnen-Hangar → Stufe 7
+   84.6 min  ★ Leerenkern-Antrieb
+   88.4 min  ★ START DER RAKETE
+Handarbeit: 5086 Items in 73.7 min, 63 Fahrten; Meteore 5/47 gefangen
+Endraten (Maschinen, netto): Stein 86.4/s, Eisenerz 101.1/s, Faserpflanze 5.6/s, Stahlplatten 9.9/s, Eiskristall 5.6/s, Glutgestein 4.6/s, Sporenkapsel 3.7/s, Leerenkristall 2.8/s, Sternmetall 0.0/s
 Energie-Effizienz am Ende: 100%
-Maschinen: Bohrer L12, Raffinerie L8, Bohrer L11, Solarfeld L7, Pflanzenfarm L5, Solarfeld L6, Sammeldrohnen-Hangar L6
-Upgrades: Rucksack 8, Abbautempo 7, Lauftempo 3, Sprint-Ausdauer 1, Begleitdrohne 1
+Maschinen: Bohrer L13, Raffinerie L10, Bohrer L13, Solarfeld L8, Pflanzenfarm L7, Solarfeld L8, Sammeldrohnen-Hangar L7, Meteoritenfänger L2
+Upgrades: Rucksack 8, Abbautempo 7, Lauftempo 5, Sprint-Ausdauer 3, Begleitdrohne 1
 
 === Schneller Spieler (Perfekt 60%, Meteore 100%, 15% effizientere Wege) ===
-Start (Launch):  84.2 min   größte Kaufpause: 4.3 min (ab Minute 78.0)
-   12.2 min  ★ Rumpfplatten
-   13.4 min  ★ Thermoanzug
-   26.1 min  ★ Navigationscomputer
-   32.1 min  ★ Kühlsystem
-   43.6 min  ★ Triebwerk
-   49.9 min  ★ Atemfilter
-   58.8 min  ★ Lebenserhaltung
-   62.8 min  ★ Jetpack
-   64.4 min  ★ Scheinwerfer
-   78.0 min  ★ Leerenkern-Antrieb
-   84.2 min  ★ START DER RAKETE
+Start (Launch):  74.9 min   größte Kaufpause: 2.8 min (ab Minute 41.4)
+   14.0 min  ★ Rumpfplatten
+   15.3 min  ★ Thermoanzug
+   28.4 min  ★ Navigationscomputer
+   39.8 min  ★ Kühlsystem
+   49.7 min  ★ Triebwerk
+   53.5 min  ★ Atemfilter
+   57.0 min  ★ Lebenserhaltung
+   58.8 min  ★ Jetpack
+   60.6 min  ★ Scheinwerfer
+   70.6 min  ★ Leerenkern-Antrieb
+   74.9 min  ★ START DER RAKETE
 
 === Langsamer Spieler (Perfekt 10%, Meteore 30%, 25% langsamere Wege) ===
-Start (Launch):  93.7 min   größte Kaufpause: 6.5 min (ab Minute 75.3)
-   12.8 min  ★ Rumpfplatten
-   17.0 min  ★ Thermoanzug
-   29.9 min  ★ Navigationscomputer
-   35.5 min  ★ Kühlsystem
-   47.3 min  ★ Triebwerk
-   54.0 min  ★ Atemfilter
-   61.4 min  ★ Lebenserhaltung
-   65.3 min  ★ Jetpack
-   69.1 min  ★ Scheinwerfer
-   86.3 min  ★ Leerenkern-Antrieb
-   93.7 min  ★ START DER RAKETE
+Start (Launch):  95.6 min   größte Kaufpause: 5.7 min (ab Minute 74.0)
+   15.9 min  ★ Rumpfplatten
+   16.8 min  ★ Thermoanzug
+   28.7 min  ★ Navigationscomputer
+   35.4 min  ★ Kühlsystem
+   46.3 min  ★ Triebwerk
+   51.7 min  ★ Atemfilter
+   59.3 min  ★ Lebenserhaltung
+   64.8 min  ★ Jetpack
+   68.6 min  ★ Scheinwerfer
+   90.7 min  ★ Leerenkern-Antrieb
+   95.6 min  ★ START DER RAKETE
 
-Normal, 5 Seeds (Minuten bis Start): 78.0, 88.1, 78.4, 82.0, 87.2
+Normal, 5 Seeds (Minuten bis Start): 83.3, 78.7, 74.0, 82.1, 80.7
+
+Änderungen dieser Runde: Ausdauer füllt sich immer in 3,5 s (nach 0,4 s Pause); Meteoritenschauer ab Triebwerk/Lebenserhaltung häufiger (Intervall x0,8 / x0,6), +1 Einschlag und +20% / +50% Sternmetall pro Brocken; neue Maschine Meteoritenfänger (ab Triebwerk, 9. Bauplatz, 0,03 Sternmetall/s, Stufenfaktor 1,4^(L-1), Energie 1,4/Stufe). Der simulierte Spieler sammelt Sternmetall nur für die nächsten 3 Ziele und baut den Fänger (bis Stufe 4), solange es fehlt.
