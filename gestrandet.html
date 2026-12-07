@@ -3323,7 +3323,7 @@ function upgItemHTML(id) {
   const zi = CONFIG.zones.findIndex(z => z.req === id);
   const cost = done ? null : U.costs[lv], afford = !!cost && !req && canPay(G.store, cost);
   const eff = multi ? (done ? '<span class="pill good">Maximal: <b>' + unitS(U.values[lv]) + '</b></span>' : '<span class="pill"><b>' + unitS(U.values[lv]) + '</b> → <b>' + unitS(U.values[lv + 1]) + '</b></span>') : (done ? '<span class="pill good">Freigeschaltet</span>' : '<span class="pill warn">Einmaliger Kauf</span>');
-  const title = multi ? U.name + (done ? '' : ' –') + '<small>' + (done ? 'Stufe ' + (lv + 1) + ' · Maximum' : 'Stufe ' + (lv + 1) + ' → ' + (lv + 2)) + '</small>' : U.name + '<small>' + (done ? 'Gekauft' : 'Noch nicht gekauft') + '</small>';
+  const title = multi ? U.name + '<small>' + (done ? 'Stufe ' + (lv + 1) + ' · Maximum' : 'Stufe ' + (lv + 1) + ' → ' + (lv + 2)) + '</small>' : U.name + '<small>' + (done ? 'Gekauft' : 'Noch nicht gekauft') + '</small>';
   let pips = ''; if (multi) { pips = '<div class="pips">'; for (let i = 0; i < max; i++) pips += '<i class="' + (i < lv ? 'on' : '') + '"></i>'; pips += '</div>'; }
   let h = '<div class="item' + (done ? ' done' : req ? ' lock' : afford ? '' : ' poor') + '"><div class="ihead"><div class="bigic">' + UI.ic(UI.upgIcon(id)) + (done ? '' : UI.ic('sparkle', 'sp')) + '</div><div><div class="ttl">' + title + '</div>' + pips + '</div></div>';
   h += '<div class="eff">' + eff + '</div><div class="idesc">' + U.desc + (zi > 0 ? ' Schaltet <b>' + CONFIG.zones[zi].name + '</b> frei.' : '') + '</div><div class="spacer"></div><div class="dvd"></div>';
@@ -3375,7 +3375,7 @@ function padHTML(i) {
       const C = CONFIG.mach[t], full = (counts[t] || 0) >= C.maxCount, locked = !!(C.reqParts && G.parts < C.reqParts), afford = !full && !locked && canPay(G.store, C.costs[0]);
       g += '<div class="item' + (full || locked ? ' lock' : afford ? '' : ' poor') + '"><div class="ihead"><div class="bigic">' + UI.ic(UI.machIcon(t)) + '</div><div><div class="ttl">' + C.name + '<small>' + (counts[t] || 0) + ' / ' + C.maxCount + ' gebaut</small></div></div></div>';
       g += '<div class="eff"><span class="pill">' + UI.ic('bolt') + (C.power ? 'Liefert +' + UI.de((C.supply).toFixed(1)) + ' Energie' : 'Braucht ' + UI.de(C.en.toFixed(1)) + ' Energie') + '</span></div><div class="idesc">' + C.desc + '<br><b>Stufe 1:</b> ' + UI.de(machineRatesText(t, 1)) + '</div><div class="spacer"></div><div class="dvd"></div>';
-      g += full ? needPill('Maximale Anzahl erreicht') + costsHTML(C.costs[0]) : locked ? needPill('Erst nach: ' + CONFIG.rocket[C.reqParts - 1].name) + costsHTML(C.costs[0]) : costsHTML(C.costs[0]) + NOPE + buyBtn('build', 'data-pad="' + i + '" data-t="' + t + '"', C.costs[0], 'Bauen');
+      g += full ? needPill('Maximale Anzahl erreicht') + costsHTML(C.costs[0]) : locked ? needPill('Freigeschaltet nach: ' + CONFIG.rocket[C.reqParts - 1].name) + costsHTML(C.costs[0]) : costsHTML(C.costs[0]) + NOPE + buyBtn('build', 'data-pad="' + i + '" data-t="' + t + '"', C.costs[0], 'Bauen');
       g += '</div>';
     }
     return pageHTML('l_hammer', 'Bauplatz ' + (i + 1), 'Welche Maschine soll hier stehen?', eline + objHTML(true) + g + '</div>');
