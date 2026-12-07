@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Gestrandet</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&family=Caveat:wght@600;700&display=swap" rel="stylesheet">
@@ -261,6 +261,57 @@ details.cr div{margin-top:6px;line-height:1.4;font-size:12px;font-weight:600;col
 @media (max-width:900px){#compass{display:none}#hudR{width:200px}#bHaz{top:12px}}
 .cell .r.neg{background:#fde2c2;border-color:var(--orange);color:#8a4210}
 </style>
+<style id="tc-style">
+/* ===== TOUCH (Präfix tc-) ===== */
+html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%}
+body.touch,body.touch *{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+body.touch *{touch-action:manipulation}
+body.touch canvas#gl{touch-action:none}
+#tc-root{display:none}
+body.touch #tc-root{display:block}
+body.touch #tc-root.tc-off{display:none}
+#tc-root,#tc-root *{touch-action:none;-webkit-user-select:none;user-select:none}
+#tc-zone{position:fixed;inset:0;z-index:5}
+.tc-btn{position:fixed;z-index:6;border-radius:50%;border:2px solid rgba(255,255,255,.45);background:rgba(20,24,40,.42);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font:700 13px/1.1 "Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;text-shadow:0 1px 3px #000;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);padding:0;margin:0;outline:none}
+.tc-btn i{font-style:normal;font-size:28px;line-height:1}
+.tc-btn.down{background:rgba(255,179,71,.6);border-color:#ffb347;transform:scale(.93)}
+#tc-mine{width:104px;height:104px;right:calc(24px + env(safe-area-inset-right));bottom:calc(24px + env(safe-area-inset-bottom));font-size:15px}
+#tc-mine i{font-size:36px}
+#tc-timing{width:80px;height:80px;right:calc(142px + env(safe-area-inset-right));bottom:calc(36px + env(safe-area-inset-bottom))}
+#tc-jump{width:86px;height:86px;right:calc(33px + env(safe-area-inset-right));bottom:calc(142px + env(safe-area-inset-bottom))}
+#tc-e{width:80px;height:80px;right:calc(134px + env(safe-area-inset-right));bottom:calc(134px + env(safe-area-inset-bottom));opacity:0;pointer-events:none;transition:opacity .15s}
+#tc-e i{font-weight:900}
+#tc-e.rdy{opacity:1;pointer-events:auto;border-color:#ffb347;background:rgba(255,179,71,.35);box-shadow:0 0 16px rgba(255,179,71,.7)}
+#tc-pulse{width:68px;height:68px;right:calc(232px + env(safe-area-inset-right));bottom:calc(104px + env(safe-area-inset-bottom));display:none}
+#tc-pulse.have{display:flex}
+#tc-pulse.cd{opacity:.4}
+.tc-top{width:auto;min-width:64px;height:44px;border-radius:12px;flex-direction:row;gap:6px;padding:0 12px;top:calc(12px + env(safe-area-inset-top));font-size:14px;right:calc(172px + env(safe-area-inset-right))}
+.tc-top i{font-size:18px}
+#tc-map{right:calc(172px + env(safe-area-inset-right))}
+#tc-pause{right:calc(262px + env(safe-area-inset-right))}
+#tc-jbase,#tc-ghost{position:fixed;z-index:4;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:2px solid rgba(255,255,255,.4);background:rgba(20,24,40,.3);pointer-events:none;display:none}
+#tc-jbase.on{display:block}
+#tc-jknob{position:absolute;left:33px;top:33px;width:54px;height:54px;border-radius:50%;background:rgba(255,255,255,.5);border:2px solid rgba(255,255,255,.8)}
+#tc-ghost{display:block;left:calc(310px + env(safe-area-inset-left));top:auto;bottom:100px;margin:0;opacity:.45}
+#tc-ghost.hide{display:none}
+#tc-ghost::after{content:"Laufen";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font:600 12px "Segoe UI",Roboto,Arial,sans-serif;opacity:.8}
+/* HUD-Anpassungen bei Touch */
+body.touch #energy{right:auto;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom))}
+body.touch #res{left:calc(12px + env(safe-area-inset-left));top:calc(12px + env(safe-area-inset-top))}
+body.touch #bars{left:calc(12px + env(safe-area-inset-left));bottom:calc(12px + env(safe-area-inset-bottom))}
+body.touch #mini{right:calc(12px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top))}
+body.touch #clock{right:calc(12px + env(safe-area-inset-right))}
+body.touch #toasts{right:calc(12px + env(safe-area-inset-right))}
+body.touch #obj{max-width:40vw}
+body.touch #prompt{bottom:22%}
+/* UI-Branch: Pause/Karte neben den Kompass statt über die Zielkarte */
+body.touch #compass{width:260px}
+body.touch #tc-pause{right:calc(50% + 138px)}
+body.touch .tc-top{font-size:0;padding:0;width:64px;min-width:64px;justify-content:center}
+body.touch .tc-top i{font-size:22px}
+body.touch #tc-map{right:auto;left:calc(50% + 138px)}
+@media (max-width:900px){body.touch #obj{max-width:90vw}#tc-map{right:calc(132px + env(safe-area-inset-right))}#tc-pause{right:calc(222px + env(safe-area-inset-right))}#tc-ghost{left:calc(250px + env(safe-area-inset-left))}}
+</style>
 </head>
 <body>
 <canvas id="gl" tabindex="0"></canvas>
@@ -305,7 +356,7 @@ details.cr div{margin-top:6px;line-height:1.4;font-size:12px;font-weight:600;col
       <div class="tagline"><span id="startrocket"></span>Sammeln. Bauen. Abheben.</div>
       <p id="startText">Lade Welt …</p>
       <button id="playBtn" class="btn pri" style="font-size:20px;padding:11px 40px 13px" disabled>Laden …</button>
-      <div class="hw" style="margin-top:8px">Klicke zum Spielen – die Maus wird eingefangen (Esc zum Freigeben).</div>
+      <div class="hw" id="startSub" style="margin-top:8px">Klicke zum Spielen – die Maus wird eingefangen (Esc zum Freigeben).</div>
     </div>
   </div>
 </div>
@@ -465,6 +516,19 @@ const UI = (() => {
 })();
 </script>
 
+<!-- ===== TOUCH-Overlay (nur bei Touch sichtbar, siehe Script-Abschnitt TOUCH) ===== -->
+<div id="tc-root" class="tc-off">
+  <div id="tc-zone"></div>
+  <div id="tc-ghost"></div>
+  <div id="tc-jbase"><div id="tc-jknob"></div></div>
+  <button class="tc-btn tc-top" id="tc-pause" type="button"><i>❚❚</i>Pause</button>
+  <button class="tc-btn tc-top" id="tc-map" type="button"><i>▦</i>Karte</button>
+  <button class="tc-btn" id="tc-pulse" type="button"><i>⚡</i>Puls</button>
+  <button class="tc-btn" id="tc-e" type="button"><i>E</i>Benutzen</button>
+  <button class="tc-btn" id="tc-timing" type="button"><i>◎</i>Timing</button>
+  <button class="tc-btn" id="tc-jump" type="button"><i>▲</i>Springen</button>
+  <button class="tc-btn" id="tc-mine" type="button"><i>⛏</i>Abbauen</button>
+</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <!-- ASTRO_GLB_BEGIN (generiert von tools/blender/embed_glb.py, Quelle: tools/blender/astronaut.py) -->
@@ -2733,6 +2797,7 @@ canvas.addEventListener('mousedown', e => {
 window.addEventListener('mouseup', e => { if (e.button === 0) MOUSE.l = false; });
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 window.addEventListener('mousemove', e => {
+  if (TOUCH.on) return;   // TOUCH-EINGRIFF: emulierte Mausbewegungen auf Touch-Geräten ignorieren
   if (!UIS.playing || UIS.paused || UIS.win || LAUNCH.active) return;
   if (!UIS.locked && !UIS.noLock) return;
   if (Math.abs(e.movementX) > 300 || Math.abs(e.movementY) > 300) return; // Ausreißer beim Einrasten der Maus ignorieren
@@ -2744,6 +2809,106 @@ window.addEventListener('resize', () => {
   const s = new THREE.Vector2(); renderer.getDrawingBufferSize(s); U.scale.value = s.y / (2 * Math.tan(65 * Math.PI / 360)); postResize();
 });
 window.dispatchEvent(new Event('resize'));
+
+/* ===== TOUCH ===== */
+// Touch-Steuerung: virtueller Joystick (links), Kamera-Wischen (rechts), Aktionsknöpfe. Eigenständig; Eingriffe im Spielcode sind mit "TOUCH-EINGRIFF" markiert.
+const TOUCH = { on: (/[?&]touch\b/.test(location.search) || ('ontouchstart' in window) || (navigator.maxTouchPoints > 0)) && !/[?&]notouch/.test(location.search), ix: 0, iz: 0, sprint: false };
+function tcT(s) {   // Hinweistexte für Touch umschreiben
+  if (!TOUCH.on) return s;
+  return s.replace(/\(Linke Maustaste\)/g, '(Knopf „Abbauen“ gedrückt halten)').replace(/E drücken/g, 'Tippe E').replace(/\(E\)/g, '(Tippe E)').replace(/, dann E an/g, ', dann Tippe E an').replace(/Linke Maustaste/g, '„Abbauen“').replace(/Klicke/g, 'Tippe');
+}
+function tcControlsHTML() {
+  return '<div class="keys"><kbd>Linker Daumen</kbd><span>Joystick: Laufen · ganz außen = Sprinten (Ausdauer)</span><kbd>Rechts wischen</kbd><span>Umschauen (Kamera um den Astronauten)</span>'
+    + '<kbd>Abbauen</kbd><span>Gedrückt halten: Rohstoff abbauen (Knoten im Fadenkreuz, ca. 4 m)</span><kbd>Timing</kbd><span>Tippen, wenn der Ring den Zielkreis trifft: „PERFEKT!“</span>'
+    + '<kbd>Springen</kbd><span>Tippen: Springen · in der Luft gedrückt halten: Jetpack</span><kbd>E</kbd><span>Stationen, Lager, Bauplätze benutzen (erscheint in der Nähe)</span><kbd>Puls</kbd><span>Schockpuls (nach dem Kauf)</span><kbd>Karte / Pause</kbd><span>Knöpfe oben</span></div>';
+}
+(function touchControls() {
+  if (!TOUCH.on) return;
+  document.body.classList.add('touch'); UIS.noLock = true;   // kein Pointer Lock auf Touch-Geräten
+  const root = $('tc-root'), zone = $('tc-zone'), jbase = $('tc-jbase'), jknob = $('tc-jknob'), ghost = $('tc-ghost');
+  const R = 60, DZ = 0.14, SX = 0.0052, SY = 0.0042;
+  let lastBtn = -1e9;
+  // Nachklick nach einem Knopf (Overlay wechselt, der emulierte click würde sonst ein Fenster/Karte unter dem Finger treffen) verwerfen
+  document.addEventListener('click', e => { if (performance.now() - lastBtn < 450 && !(e.target.closest && e.target.closest('#tc-root'))) { e.stopPropagation(); e.preventDefault(); } }, true);
+  let jId = null, jx0 = 0, jy0 = 0, cId = null, cx = 0, cy = 0;
+  $('startSub').textContent = 'Tippe auf „Spielen“. Links Daumen = Laufen, rechts wischen = Umschauen.';
+  $('map').addEventListener('click', () => { if (!UIS.win && !$('map').classList.contains('hidden')) toggleMap(); });
+
+  function resetJoy() { jId = null; TOUCH.ix = TOUCH.iz = 0; TOUCH.sprint = false; jbase.classList.remove('on'); ghost.classList.remove('hide'); }
+  function joyMove(e) {
+    const dx = e.clientX - jx0, dy = e.clientY - jy0, d = Math.hypot(dx, dy), m = Math.min(1, d / R);
+    const k = d > 0 ? Math.min(d, R) / d : 0; jknob.style.transform = 'translate(' + (dx * k) + 'px,' + (dy * k) + 'px)';
+    const a = m < DZ ? 0 : (m - DZ) / (1 - DZ);
+    TOUCH.ix = d > 0 ? dx / d * a : 0; TOUCH.iz = d > 0 ? -dy / d * a : 0;
+    TOUCH.sprint = TOUCH.sprint ? m > 0.78 : m > 0.9;
+  }
+  zone.addEventListener('pointerdown', e => {
+    e.preventDefault(); try { SFX.init(); } catch (er) { /* ignorieren */ }
+    if (e.clientX < window.innerWidth / 2) {
+      if (jId !== null) return;
+      jId = e.pointerId; jx0 = e.clientX; jy0 = e.clientY; jbase.style.left = jx0 + 'px'; jbase.style.top = jy0 + 'px'; jknob.style.transform = '';
+      jbase.classList.add('on'); ghost.classList.add('hide'); joyMove(e);
+    } else {
+      if (cId !== null) return;
+      cId = e.pointerId; cx = e.clientX; cy = e.clientY;
+    }
+    try { zone.setPointerCapture(e.pointerId); } catch (er) { /* ignorieren */ }
+  });
+  zone.addEventListener('pointermove', e => {
+    if (e.pointerId === jId) { e.preventDefault(); joyMove(e); }
+    else if (e.pointerId === cId) {
+      e.preventDefault(); const dx = e.clientX - cx, dy = e.clientY - cy; cx = e.clientX; cy = e.clientY;
+      if (!actionsAllowed()) return;
+      P.yaw -= dx * SX; P.pitch = clamp(P.pitch + dy * SY, -0.55, 1.3);
+    }
+  });
+  const end = e => { if (e.pointerId === jId) resetJoy(); else if (e.pointerId === cId) cId = null; };
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => zone.addEventListener(n, end));
+  zone.addEventListener('contextmenu', e => e.preventDefault());
+
+  function bind(id, down, up) {
+    const el = $(id);
+    el.addEventListener('pointerdown', e => {
+      e.preventDefault(); e.stopPropagation(); try { SFX.init(); } catch (er) { /* ignorieren */ }
+      if (el.classList.contains('down')) return;
+      try { el.setPointerCapture(e.pointerId); } catch (er) { /* ignorieren */ }
+      el.classList.add('down'); el._pid = e.pointerId; if (down) down();
+    });
+    const fin = e => { if (!el.classList.contains('down') || (e && e.pointerId !== el._pid)) return; el.classList.remove('down'); lastBtn = performance.now(); if (up) up(); };
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => el.addEventListener(n, fin));
+    el.addEventListener('pointerup', () => { lastBtn = performance.now(); });
+    el._fin = () => fin(null);
+    el.addEventListener('contextmenu', e => e.preventDefault());
+  }
+  bind('tc-mine', () => { MOUSE.l = true; }, () => { MOUSE.l = false; });
+  bind('tc-timing', () => { MOUSE.rPress = true; });
+  bind('tc-jump', () => { keys.Space = true; press.Space = true; }, () => { keys.Space = false; });
+  bind('tc-e', () => { press.KeyE = true; });
+  bind('tc-pulse', () => { press.KeyF = true; });
+  bind('tc-map', () => { press.KeyM = true; });
+  bind('tc-pause', () => { window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape' })); });
+
+  // Sichtbarkeit / Zustand (10x pro Sekunde)
+  let shown = false;
+  function release() { resetJoy(); cId = null; MOUSE.l = false; keys.Space = false; root.querySelectorAll('.tc-btn.down').forEach(b => b._fin()); }
+  setInterval(() => {
+    const mapOpen = !$('map').classList.contains('hidden');
+    const show = UIS.playing && !UIS.paused && !UIS.win && !mapOpen && !LAUNCH.active;
+    if (show !== shown) { shown = show; root.classList.toggle('tc-off', !show); if (!show) release(); }
+    if (!show) return;
+    $('tc-e').classList.toggle('rdy', !!(P.near && actionsAllowed()));
+    const pu = $('tc-pulse'); pu.classList.toggle('have', G.lvl.shock > 0); pu.classList.toggle('cd', P.shockCd > 0);
+  }, 80);
+  window.addEventListener('blur', release);
+  // iOS: Pinch-Zoom, Gummiband-Scrollen und Text-Auswahl verhindern (Fenster mit Scrolllisten bleiben scrollbar)
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(n => document.addEventListener(n, e => e.preventDefault()));
+  document.addEventListener('touchmove', e => { if (!(e.target.closest && e.target.closest('.card, input[type=range]'))) e.preventDefault(); }, { passive: false });
+  document.addEventListener('selectstart', e => e.preventDefault());
+  document.addEventListener('contextmenu', e => e.preventDefault());
+  // AudioContext nach Unterbrechung (Tabwechsel, Anruf) beim nächsten Tippen wieder aufwecken
+  document.addEventListener('touchend', () => { if (UIS.playing) { try { SFX.init(); } catch (er) { /* ignorieren */ } } }, { passive: true });
+})();
+/* ===== /TOUCH ===== */
 
 // --- Spieler-Update ---
 const fwd = new THREE.Vector3(), rgt = new THREE.Vector3(), viewDir = new THREE.Vector3();
@@ -2759,9 +2924,10 @@ function updatePlayer(dt) {
   if (P.ko > 0) { P.ko -= dt; if (P.ko <= 0) wakeUp(); P.vel.set(0, 0, 0); return; }
   let ix = 0, iz = 0;
   if (can) { if (keys.KeyW) iz += 1; if (keys.KeyS) iz -= 1; if (keys.KeyD) ix += 1; if (keys.KeyA) ix -= 1; }
-  const len = Math.hypot(ix, iz); if (len > 0) { ix /= len; iz /= len; }
+  if (can && TOUCH.on) { ix += TOUCH.ix; iz += TOUCH.iz; }   // TOUCH-EINGRIFF: analoger Joystick
+  const len = Math.hypot(ix, iz); if (len > 1) { ix /= len; iz /= len; }
   const wx = fwd.x * iz + rgt.x * ix, wz = fwd.z * iz + rgt.z * ix;
-  const wantSprint = can && (keys.ShiftLeft || keys.ShiftRight) && len > 0;
+  const wantSprint = can && (keys.ShiftLeft || keys.ShiftRight || TOUCH.sprint) && len > 0;   // TOUCH-EINGRIFF: Joystick weit ausgelenkt = Sprint
   const sprint = wantSprint && !P.exhausted && P.stamina > 0; P.sprint = sprint;
   let spd = upgVal('speed') * (sprint ? CONFIG.player.sprint : 1);
   if (P.inLava) spd *= 0.6; else if (P.inWater) spd *= 0.75;
@@ -3297,6 +3463,7 @@ function refreshWindow() {
   const eo = document.querySelector('#wincard .energyline'); if (eo) { const h = energyLineHTML(); if (eo.dataset.h !== h) { eo.innerHTML = h; eo.dataset.h = h; } }
 }
 function controlsHTML() {
+  if (TOUCH.on) return tcControlsHTML();   // TOUCH-EINGRIFF
     const K = [['W A S D', 'Laufen'], ['Maus', 'Umschauen'], ['Leertaste', 'Springen · in der Luft halten: Jetpack'], ['Shift', 'Sprinten (Ausdauer)'], ['Linke Maus', 'Gedrückt halten: abbauen (ca. 4 m)'], ['Rechte Maus', 'Timing-Treffer: „PERFEKT!“'], ['E', 'Station, Lager, Bauplatz benutzen'], ['F', 'Schockpuls (nach dem Kauf)'], ['M', 'Große Karte'], ['Tab', 'Lager-Anzeige klein / groß'], ['Esc', 'Pause']];
   return '<div class="keys">' + K.map(k => '<span><kbd>' + k[0] + '</kbd></span><span>' + k[1] + '</span>').join('') + '</div>';
 }
@@ -3425,7 +3592,7 @@ function purchaseFx(pos, h) {
 function onUpgraded(id) {
   const U = CONFIG.upg[id]; toast(U.name + (U.costs.length > 1 ? ' – Stufe ' + G.lvl[id] : ' freigeschaltet!'), 'good');
   const zi = CONFIG.zones.findIndex(z => z.req === id); if (zi > 0) banner(CONFIG.zones[zi].name + ' freigeschaltet!', zi === 4 ? 'Der Eingang liegt auf einem hohen Plateau – du brauchst den Jetpack.' : 'Dort wachsen neue Rohstoffe.', 4500);
-  if (id === 'jetpack') { P.fuel = maxFuel(); toast('Halte die Leertaste in der Luft, um zu fliegen.', 'info'); }
+  if (id === 'jetpack') { P.fuel = maxFuel(); toast(TOUCH.on ? 'Halte „Springen“ in der Luft, um zu fliegen.' : 'Halte die Leertaste in der Luft, um zu fliegen.', 'info'); }
   if (id === 'cap' || id === 'tank') P.fuel = Math.min(P.fuel, maxFuel());
   if (id === 'stamina') P.stamina = maxStamina();
   if (id === 'drone') { DR.g.visible = true; DR.pos.copy(P.pos).add(new THREE.Vector3(0, 2, 0)); }
@@ -3610,7 +3777,7 @@ function initUI() {
   $('packic').innerHTML = UI.ic('backpack'); $('startplanet').innerHTML = UI.ic('planet'); $('startrocket').innerHTML = UI.ic('rocket'); $('hazic').innerHTML = UI.ic('warn');
   document.querySelectorAll('#bars .bi').forEach((e, i) => { e.innerHTML = UI.ic(i ? 'jetpack' : 'runner'); });
   $('pausehd').innerHTML = UI.ribbon('l_pause', 'Pausiert') + '<span class="sub">Logbuch &amp; Einstellungen</span>';
-  $('maphd').innerHTML = UI.ribbon('l_pin', 'Expeditionskarte') + '<span class="sub">M zum Schließen · alle Marker an echten Positionen</span><span class="xbtn" id="mapClose" title="Schließen (M)">×</span>';
+  $('maphd').innerHTML = UI.ribbon('l_pin', 'Expeditionskarte') + '<span class="sub">' + (TOUCH.on ? 'Tippen zum Schließen' : 'M zum Schließen') + ' · alle Marker an echten Positionen</span><span class="xbtn" id="mapClose" title="Schließen (M)">×</span>';
   $('maplegend').innerHTML = [['base', 'Basis'], ['hut', 'Station'], ['eis', 'Vorkommen (Signalturm)'], ['meteor', 'Meteorit'], ['warn', 'Krümler'], ['arrow', 'Du']].map(a => '<span>' + (a[0] === 'arrow' ? '<svg class="ic" viewBox="0 0 48 48"><path d="M24 4L38 40L24 32L10 40Z" fill="#e98b3c" stroke="#3d2c20" stroke-width="3" stroke-linejoin="round"/></svg>' : UI.ic(a[0])) + a[1] + '</span>').join('');
   $('mapClose').addEventListener('click', () => { if (!$('map').classList.contains('hidden')) toggleMap(); });
   window.addEventListener('keydown', e => {
@@ -3754,14 +3921,14 @@ function objHTML(full) {
   return '<div class="ot">' + UI.ic('flag') + '<span>' + o[0] + '</span></div>' + (o[1] ? '<div class="os" title="' + o[1].replace(/"/g, '&quot;') + '" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">' + o[1] + '</div>' : '') + q;
 }
 function updateObjective() {
-  const h = objHTML(false), e = $('obj'); if (e.dataset.h !== h) { e.innerHTML = h; e.dataset.h = h; }
+  const h = tcT(objHTML(false)), e = $('obj'); if (e.dataset.h !== h) { e.innerHTML = h; e.dataset.h = h; }
 }
 // Prompt
 function updatePrompt() {
   const pe = $('prompt'); if (!actionsAllowed()) { pe.classList.add('hidden'); P.near = null; return; }
   let best = null, bd = 1e9; for (const it of interacts) { const d = Math.hypot(it.x - P.pos.x, it.z - P.pos.z); if (d < it.r && d < bd) { bd = d; best = it; } }
   P.near = best;
-  if (best) { const t = best.label(); if (pe.dataset.t !== t) { pe.dataset.t = t; pe.innerHTML = '<span class="key">E</span><span>' + t.replace(/^E\s*[–-]\s*/, '') + '</span>'; } pe.classList.remove('hidden'); } else pe.classList.add('hidden');
+  if (best) { const t = best.label(); if (pe.dataset.t !== t) { pe.dataset.t = t; pe.innerHTML = '<span class="key">' + (TOUCH.on ? 'Tippe E' : 'E') + '</span><span>' + t.replace(/^E\s*[–-]\s*/, '') + '</span>'; } pe.classList.remove('hidden'); } else pe.classList.add('hidden');
 }
 // Kompass
 const compC = $('compass').getContext('2d');
@@ -4282,7 +4449,7 @@ function applyState() {
 }
 buildResPanel(); spawnWanderers();
 const hadSave = loadGame();
-{ const gq = lsGet('gestrandet_gfx'); if (!hadSave && (gq === 'low' || gq === 'mid' || gq === 'high')) G.gfx = gq; }
+{ const gq = lsGet('gestrandet_gfx'); if (!hadSave && (gq === 'low' || gq === 'mid' || gq === 'high')) G.gfx = gq; else if (!hadSave && TOUCH.on) G.gfx = 'mid'; }   // TOUCH-EINGRIFF: Touch-Standard = Mittel, gespeicherte Wahl bleibt
 let offlineInfo = null;
 if (hadSave) {
   const sec = (Date.now() - G.savedAt) / 1000;
